@@ -183,3 +183,21 @@ SITE_URL = os.getenv('SITE_URL', 'http://localhost:8000')
 # Maps — Leaflet + OpenStreetMap/CARTO tiles (no API key required)
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
+# Log unhandled errors to stderr so Vercel Runtime Logs capture tracebacks
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+    },
+}
+

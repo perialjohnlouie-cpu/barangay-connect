@@ -65,6 +65,12 @@
                         </span>
                         {% endif %}
                         <span class="type-tag type-{{ ann.announcement_type }} !m-0">{{ ann.get_announcement_type_display }}</span>
+                        {% if ann.published_at %}
+                        <span class="ann-age-badge" data-published="{{ ann.published_at|date:'c' }}"></span>
+                        {% endif %}
+                        {% if ann.event_date %}
+                        <span class="ann-event-countdown" data-event-date="{{ ann.event_date|date:'Y-m-d' }}"></span>
+                        {% endif %}
                     </div>
 
                     <h2 class="font-heading font-bold text-lg text-primary leading-snug mb-2">
@@ -105,8 +111,14 @@
                 <img src="{{ ann.cover_image_url }}" alt="{{ ann.title }}" class="w-full h-40 object-cover border-b border-border-light">
                 {% endif %}
                 <div class="p-5 flex-1 flex flex-col">
-                    <div class="mb-2">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
                         <span class="type-tag type-{{ ann.announcement_type }} !m-0">{{ ann.get_announcement_type_display }}</span>
+                        {% if ann.published_at %}
+                        <span class="ann-age-badge" data-published="{{ ann.published_at|date:'c' }}"></span>
+                        {% endif %}
+                        {% if ann.event_date %}
+                        <span class="ann-event-countdown" data-event-date="{{ ann.event_date|date:'Y-m-d' }}"></span>
+                        {% endif %}
                     </div>
                     <h2 class="font-heading font-bold text-base text-primary leading-snug mb-2">
                         <a href="{% url 'announcement_detail' ann.slug %}" class="hover:text-secondary transition-colors">
@@ -157,4 +169,67 @@
     </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    const NEW_WINDOW_MS = 72 * 60 * 60 * 1000; // 72 hours
+
+    function formatElapsed(ms) {
+        const secs = Math.max(0, Math.floor(ms / 1000));
+        if (secs < 60) return 'Just now';
+        const mins = Math.floor(secs / 60);
+        if (mins < 60) return `${mins}m ago`;
+        const hrs = Math.floor(mins / 60);
+        const remMins = mins % 60;
+        if (hrs < 24) return remMins ? `${hrs}h ${remMins}m ago` : `${hrs}h ago`;
+        const days = Math.floor(hrs / 24);
+        const remHrs = hrs % 24;
+        if (days < 7) return remHrs ? `${days}d ${remHrs}h ago` : `${days}d ago`;
+        const weeks = Math.floor(days / 7);
+        if (weeks < 5) return `${weeks}w ago`;
+        const months = Math.floor(days / 30);
+        return `${months}mo ago`;
+    }
+
+    function updateTimers() {
+        const now = Date.now();
+        document.querySelectorAll('.ann-age-badge[data-published]').forEach(el => {
+            const pub = Date.parse(el.dataset.published);
+            if (isNaN(pub)) return;
+            const diff = now - pub;
+            const label = formatElapsed(diff);
+            if (diff >= 0 && diff <= NEW_WINDOW_MS) {
+                el.className = 'ann-age-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200';
+                el.innerHTML = `<span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span>NEW &middot; ${label}`;
+            } else {
+                el.className = 'ann-age-badge inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-bg-secondary text-text-muted';
+                el.textContent = label;
+            }
+        });
+
+        document.querySelectorAll('.ann-event-countdown[data-event-date]').forEach(el => {
+            const target = new Date(el.dataset.eventDate + 'T00:00:00').getTime();
+            if (isNaN(target)) return;
+            const diff = target - now;
+            const dayMs = 24 * 60 * 60 * 1000;
+            if (diff < -dayMs) {
+                el.style.display = 'none';
+            } else if (diff <= 0) {
+                el.className = 'ann-event-countdown inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200';
+                el.textContent = 'Event Today';
+            } else {
+                const days = Math.floor(diff / dayMs);
+                const hrs = Math.floor((diff % dayMs) / (60 * 60 * 1000));
+                el.className = 'ann-event-countdown inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200';
+                el.textContent = days > 0 ? `In ${days}d ${hrs}h` : `In ${hrs}h`;
+            }
+        });
+    }
+
+    updateTimers();
+    setInterval(updateTimers, 30000);
+})();
+</script>
 {% endblock %}
