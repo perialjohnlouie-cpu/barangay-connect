@@ -30,14 +30,18 @@
             </span>
             <ul class="text-xs text-text-muted space-y-2 font-semibold">
                 <li class="flex items-center gap-2">
-                    <span class="text-accent">🚨</span> Emergency Response: 911
+                    <span class="text-accent">🚨</span> Emergency Response: <a href="tel:911" class="text-white hover:text-accent transition-colors">911</a>
                 </li>
+                {% if BARANGAY_HOTLINE %}
                 <li class="flex items-center gap-2">
-                    <span class="text-accent">📞</span> Barangay Desk: (02) 8123-4567
+                    <span class="text-accent">📞</span> Barangay Desk: <a href="tel:{{ BARANGAY_HOTLINE }}" class="text-white hover:text-accent transition-colors">{{ BARANGAY_HOTLINE }}</a>
                 </li>
+                {% endif %}
+                {% if BARANGAY_SUPPORT_EMAIL %}
                 <li class="flex items-center gap-2">
-                    <span class="text-accent">✉️</span> Support: support@barangayconnect.gov.ph
+                    <span class="text-accent">✉️</span> Support: <a href="mailto:{{ BARANGAY_SUPPORT_EMAIL }}" class="text-white hover:text-accent transition-colors">{{ BARANGAY_SUPPORT_EMAIL }}</a>
                 </li>
+                {% endif %}
             </ul>
         </div>
 

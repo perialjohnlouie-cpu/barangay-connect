@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block title %}Public Records — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto my-8 flex flex-col gap-6 text-left">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-custom pb-4">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-6 bg-primary rounded-sm"></span>
+            <h1 class="font-heading font-black text-2xl text-primary tracking-wide m-0">
+                Public Records &amp; Document Archives
+            </h1>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'transparency_board' %}" class="px-3.5 py-1.5 border border-border-custom bg-white rounded-sm text-xs font-bold text-text-secondary hover:text-primary hover:border-primary">
+                View Transparency Board &rarr;
+            </a>
+            <a href="{% url 'official_dashboard' %}" class="px-3.5 py-1.5 border border-border-custom bg-white rounded-sm text-xs font-bold text-text-secondary hover:text-primary hover:border-primary">
+                &larr; Command Panel
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <!-- Upload Form -->
+        <form method="POST" enctype="multipart/form-data" class="bg-white border border-border-custom rounded-md shadow-sm p-6 flex flex-col gap-4">
+            {% csrf_token %}
+            <h2 class="font-heading font-bold text-base text-primary border-b border-border-light pb-2 m-0">
+                Upload New Record
+            </h2>
+
+            <div class="flex flex-col gap-1">
+                <label for="rec-title" class="text-xs font-bold text-text-secondary uppercase">Document Title *</label>
+                <input id="rec-title" name="title" type="text" required placeholder="e.g. Q2 2026 Barangay Council Minutes"
+                       class="px-3 py-2 border border-border-custom rounded-sm text-sm font-semibold text-text-primary focus:outline-none focus:border-primary">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="flex flex-col gap-1">
+                    <label for="rec-type" class="text-xs font-bold text-text-secondary uppercase">Type</label>
+                    <select id="rec-type" name="record_type"
+                            class="px-3 py-2 border border-border-custom rounded-sm text-sm font-semibold text-text-primary bg-white focus:outline-none focus:border-primary">
+                        {% for val, label in record_types %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="rec-year" class="text-xs font-bold text-text-secondary uppercase">Year *</label>
+                    <input id="rec-year" name="year" type="number" required value="{{ current_year }}" min="2000" max="2100"
+                           class="px-3 py-2 border border-border-custom rounded-sm text-sm font-semibold text-text-primary focus:outline-none focus:border-primary">
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <label for="rec-desc" class="text-xs font-bold text-text-secondary uppercase">Description</label>
+                <textarea id="rec-desc" name="description" rows="3" placeholder="Short summary of this document..."
+                          class="px-3 py-2 border border-border-custom rounded-sm text-sm text-text-primary focus:outline-none focus:border-primary"></textarea>
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <label for="rec-file" class="text-xs font-bold text-text-secondary uppercase">Attach File (PDF, DOC, Image — max 15 MB)</label>
+                <input id="rec-file" name="file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.webp"
+                       class="text-xs text-text-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded-sm file:border file:border-border-custom file:text-xs file:font-bold file:bg-bg-primary file:text-text-primary hover:file:bg-bg-secondary file:cursor-pointer">
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-text-secondary cursor-pointer">
+                <input type="checkbox" name="is_public" checked class="w-4 h-4 accent-primary">
+                Publish immediately to Transparency Board
+            </label>
+
+            <button type="submit" class="w-full py-2.5 bg-primary text-white text-xs font-bold rounded-sm hover:bg-primary-light transition-colors cursor-pointer">
+                Save &amp; Upload Record
+            </button>
+        </form>
+
+        <!-- Existing Records Table -->
+        <div class="lg:col-span-2 bg-white border border-border-custom rounded-md shadow-sm p-6">
+            <h2 class="font-heading font-bold text-base text-primary border-b border-border-light pb-2 mb-4 m-0">
+                Uploaded Records ({{ records|length }})
+            </h2>
+
+            {% if records %}
+            <div class="divide-y divide-border-light">
+                {% for r in records %}
+                <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex-1">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="font-bold text-sm text-primary">{{ r.title }}</span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-sm bg-bg-secondary text-primary border border-border-custom">
+                                {{ r.get_record_type_display }}
+                            </span>
+                            <span class="text-[11px] font-bold text-text-muted">{{ r.year }}</span>
+                            {% if r.is_public %}
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-sm bg-success-bg text-success-custom">Public</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-sm bg-bg-secondary text-text-muted">Hidden</span>
+                            {% endif %}
+                        </div>
+                        {% if r.description %}
+                        <p class="text-xs text-text-secondary m-0">{{ r.description }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        {% if r.file %}
+                        <a href="{{ r.file.url }}" target="_blank" rel="noopener"
+                           class="px-2.5 py-1.5 bg-bg-primary border border-border-custom rounded-sm text-xs font-bold text-primary hover:border-primary">
+                            Download
+                        </a>
+                        {% elif r.file_url %}
+                        <a href="{{ r.file_url }}" target="_blank" rel="noopener"
+                           class="px-2.5 py-1.5 bg-bg-primary border border-border-custom rounded-sm text-xs font-bold text-primary hover:border-primary">
+                            Open File
+                        </a>
+                        {% endif %}
+
+                        <form method="POST" action="{% url 'record_toggle_public' r.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="px-2.5 py-1.5 border border-border-custom rounded-sm text-xs font-bold text-text-secondary hover:text-primary hover:border-primary cursor-pointer bg-white">
+                                {% if r.is_public %}Hide{% else %}Publish{% endif %}
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{% url 'record_delete' r.pk %}" onsubmit="return confirm('Delete this record?');">
+                            {% csrf_token %}
+                            <button type="submit" class="px-2.5 py-1.5 border border-danger-custom/30 rounded-sm text-xs font-bold text-danger-custom hover:bg-danger-bg cursor-pointer bg-white">
+                                Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-text-muted py-8 text-center">No records uploaded yet. Use the form on the left to add one.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -129,9 +129,11 @@
                 <div style="display:flex; align-items:center; gap:var(--space-4); margin-left:auto;">
                     <span class="date" style="margin-left:0;">Year: {{ r.year }}</span>
                     {% if r.file %}
-                    <a href="{{ r.file.url }}" class="btn btn-sm btn-secondary" target="_blank" style="min-height: 36px; padding: var(--space-1) var(--space-3);">📥 Download</a>
-                    {% elif r.file_url %}
-                    <a href="{{ r.file_url }}" class="btn btn-sm btn-secondary" target="_blank" style="min-height: 36px; padding: var(--space-1) var(--space-3);">📥 Download</a>
+                    <a href="{{ r.file.url }}" class="btn btn-sm btn-secondary" target="_blank" rel="noopener" style="min-height: 36px; padding: var(--space-1) var(--space-3);">Download</a>
+                    {% elif r.file_url and 'placeholder.com' not in r.file_url %}
+                    <a href="{{ r.file_url }}" class="btn btn-sm btn-secondary" {% if 'http' in r.file_url %}target="_blank" rel="noopener"{% endif %} style="min-height: 36px; padding: var(--space-1) var(--space-3);">View Document</a>
+                    {% else %}
+                    <span class="text-xs text-text-muted font-semibold">On file at Barangay Hall</span>
                     {% endif %}
                 </div>
             </div>

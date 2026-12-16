@@ -31,28 +31,36 @@ def upload_image_to_supabase(image_file, folder='complaints') -> str:
     Otherwise, fall back to Django local default storage.
     Returns the public/local URL string.
     """
-    ext = image_file.name.rsplit('.', 1)[-1].lower()
+    return upload_file_to_supabase(image_file, folder=folder)
+
+
+def upload_file_to_supabase(uploaded_file, folder='records') -> str:
+    """
+    Upload any file (image, PDF, document) to Supabase Storage if configured.
+    Falls back to Django local default storage in local dev.
+    """
+    ext = uploaded_file.name.rsplit('.', 1)[-1].lower() if '.' in uploaded_file.name else 'bin'
     unique_name = f"{uuid.uuid4().hex}.{ext}"
     filename = f"{folder}/{unique_name}"
+    content_type = getattr(uploaded_file, 'content_type', None) or f"application/octet-stream"
 
     if supabase:
         try:
-            content = image_file.read()
-            image_file.seek(0)
-            
+            content = uploaded_file.read()
+            uploaded_file.seek(0)
+
             supabase.storage.from_(BUCKET).upload(
                 path=filename,
                 file=content,
-                file_options={"content-type": f"image/{ext}"}
+                file_options={"content-type": content_type}
             )
             return supabase.storage.from_(BUCKET).get_public_url(filename)
         except Exception:
-            # Fallback to local storage on exception
             pass
 
     # Local fallback
-    image_file.seek(0)
-    saved_path = default_storage.save(filename, ContentFile(image_file.read()))
+    uploaded_file.seek(0)
+    saved_path = default_storage.save(filename, ContentFile(uploaded_file.read()))
     return f"{settings.MEDIA_URL}{saved_path}"
 
 def delete_image_from_supabase(image_url: str):

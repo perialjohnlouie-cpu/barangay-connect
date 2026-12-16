@@ -94,7 +94,7 @@ def seed():
             is_public=True,
             year=2026,
             uploaded_by=admin_user,
-            file_url="https://placeholder.com/budget_2026.pdf"
+            file_url="/budget/barangay/"
         )
         print("Created budget record.")
 
@@ -106,7 +106,7 @@ def seed():
             is_public=True,
             year=2026,
             uploaded_by=admin_user,
-            file_url="https://placeholder.com/minutes_q1_2026.pdf"
+            file_url=""
         )
         print("Created meeting minutes record.")
 

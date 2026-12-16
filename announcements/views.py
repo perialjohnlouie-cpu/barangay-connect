@@ -76,9 +76,12 @@ def create_announcement(request):
             # Upload cover image to Supabase
             if 'cover_image' in request.FILES:
                 try:
-                    ann.cover_image_url = upload_image_to_supabase(
+                    uploaded_url = upload_image_to_supabase(
                         request.FILES['cover_image'], folder='announcements'
                     )
+                    ann.cover_image_url = uploaded_url
+                    if uploaded_url.startswith('http'):
+                        ann.cover_image = None
                 except Exception:
                     pass
 
@@ -102,9 +105,12 @@ def edit_announcement(request, pk):
             # Upload cover image to Supabase
             if 'cover_image' in request.FILES:
                 try:
-                    ann.cover_image_url = upload_image_to_supabase(
+                    uploaded_url = upload_image_to_supabase(
                         request.FILES['cover_image'], folder='announcements'
                     )
+                    ann.cover_image_url = uploaded_url
+                    if uploaded_url.startswith('http'):
+                        ann.cover_image = None
                 except Exception:
                     pass
             

@@ -27,9 +27,13 @@ def submit_complaint(request):
             # Upload image to Supabase Storage if provided
             if 'image' in request.FILES:
                 try:
-                    complaint.image_url = upload_image_to_supabase(
+                    uploaded_url = upload_image_to_supabase(
                         request.FILES['image']
                     )
+                    complaint.image_url = uploaded_url
+                    if uploaded_url.startswith('http'):
+                        # Stored in Supabase; avoid writing to read-only local disk on Vercel
+                        complaint.image = None
                 except Exception:
                     # Supabase upload failed, fallback is handled inside supabase_storage
                     pass

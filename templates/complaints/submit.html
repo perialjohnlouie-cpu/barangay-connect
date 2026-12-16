@@ -101,7 +101,13 @@
                 </div>
                 <small class="text-[10px] text-text-muted font-semibold">Searching moves the pin automatically. You can still click the map to fine-tune.</small>
 
-                <span class="text-xs font-bold text-text-secondary uppercase mt-2">Pin location on map (optional)</span>
+                <div class="flex items-center justify-between gap-2 mt-2">
+                    <span class="text-xs font-bold text-text-secondary uppercase">Pin location on map (optional)</span>
+                    <button type="button" id="use-my-location"
+                            class="px-2.5 py-1 bg-bg-primary border border-border-custom hover:border-primary text-[11px] font-bold text-primary rounded-sm cursor-pointer transition-colors">
+                        Use My Location
+                    </button>
+                </div>
                 <div id="map"></div>
                 <p class="location-info bg-bg-secondary p-2.5 rounded-sm border border-border-light leading-snug" id="location-info">
                     📍 Click on the map to mark the exact location of the issue.
@@ -267,6 +273,32 @@
     }
 
     map.on('click', e => setLocation(e.latlng.lat, e.latlng.lng));
+
+    const locateBtn = document.getElementById('use-my-location');
+    if (locateBtn && navigator.geolocation) {
+        locateBtn.addEventListener('click', () => {
+            locateBtn.disabled = true;
+            locateBtn.textContent = 'Locating...';
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    const { latitude, longitude } = pos.coords;
+                    map.setView([latitude, longitude], 17);
+                    setLocation(latitude, longitude);
+                    locateBtn.disabled = false;
+                    locateBtn.textContent = 'Use My Location';
+                },
+                () => {
+                    document.getElementById('location-info').textContent =
+                        'Could not access your GPS location. Please search or click directly on the map.';
+                    locateBtn.disabled = false;
+                    locateBtn.textContent = 'Use My Location';
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+    } else if (locateBtn) {
+        locateBtn.style.display = 'none';
+    }
 
     async function reverseGeocode(lat, lng) {
         try {

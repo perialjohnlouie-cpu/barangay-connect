@@ -1,13 +1,16 @@
 import csv
-from django.shortcuts import render
+from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse
+from django.contrib import messages
 from django.db.models import Count
 from django.utils import timezone
 from datetime import timedelta
 from complaints.models import Complaint
+from complaints.supabase_storage import upload_file_to_supabase, delete_image_from_supabase
 from announcements.models import Announcement
 from accounts.models import User
 from accounts.decorators import official_required
+from .models import BarangayRecord
 
 @official_required
 def official_dashboard(request):
@@ -19,6 +22,7 @@ def official_dashboard(request):
     stats = {
         'total': all_complaints.count(),
         'pending': all_complaints.filter(status='pending').count(),
+        'under_review': all_complaints.filter(status='under_review').count(),
         'in_progress': all_complaints.filter(status='in_progress').count(),
         'resolved': all_complaints.filter(status='resolved').count(),
         'this_month': all_complaints.filter(
@@ -93,3 +97,72 @@ def export_complaints_csv(request):
         ])
 
     return response
+
+
+@official_required
+def records_manage(request):
+    """Upload and manage public barangay records (stored in Supabase Storage)."""
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        record_type = request.POST.get('record_type', 'other')
+        description = request.POST.get('description', '').strip()
+        year = request.POST.get('year', '').strip()
+        is_public = request.POST.get('is_public') == 'on'
+        uploaded = request.FILES.get('file')
+
+        if not title or not year.isdigit():
+            messages.error(request, 'Please provide a valid document title and year.')
+            return redirect('records_manage')
+
+        file_url = ''
+        if uploaded:
+            if uploaded.size > 15 * 1024 * 1024:
+                messages.error(request, 'File must be 15 MB or smaller.')
+                return redirect('records_manage')
+            try:
+                file_url = upload_file_to_supabase(uploaded, folder='records')
+            except Exception as exc:
+                messages.error(request, f'Upload failed: {exc}')
+                return redirect('records_manage')
+
+        BarangayRecord.objects.create(
+            title=title,
+            record_type=record_type,
+            description=description,
+            file_url=file_url,
+            is_public=is_public,
+            year=int(year),
+            uploaded_by=request.user,
+        )
+        messages.success(request, f'Record "{title}" saved.')
+        return redirect('records_manage')
+
+    records = BarangayRecord.objects.select_related('uploaded_by').all()
+    return render(request, 'reports/records.html', {
+        'records': records,
+        'record_types': BarangayRecord.RECORD_TYPE_CHOICES,
+        'current_year': timezone.now().year,
+    })
+
+
+@official_required
+def record_toggle_public(request, pk):
+    if request.method == 'POST':
+        rec = get_object_or_404(BarangayRecord, pk=pk)
+        rec.is_public = not rec.is_public
+        rec.save(update_fields=['is_public'])
+        state = 'published to' if rec.is_public else 'hidden from'
+        messages.success(request, f'"{rec.title}" is now {state} the Transparency Board.')
+    return redirect('records_manage')
+
+
+@official_required
+def record_delete(request, pk):
+    if request.method == 'POST':
+        rec = get_object_or_404(BarangayRecord, pk=pk)
+        if rec.file_url:
+            delete_image_from_supabase(rec.file_url)
+        title = rec.title
+        rec.delete()
+        messages.success(request, f'Deleted record "{title}".')
+    return redirect('records_manage')
