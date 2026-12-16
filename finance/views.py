@@ -542,7 +542,7 @@ def public_overview(request):
                 summary['utilization'], summary['is_over_budget']
             ),
         })
-    return render(request, 'finance/public/overview.html', {
+    return render(request, 'finance/portal/overview.html', {
         'funds': funds,
         'fiscal_year': fiscal_year,
         'fiscal_years': services.fiscal_year_options(),
@@ -585,7 +585,7 @@ def public_fund(request, fund):
             'income_total': 0, 'expense_total': 0, 'page_obj': None, 'projects': [],
         })
 
-    return render(request, 'finance/public/fund.html', ctx)
+    return render(request, 'finance/portal/fund.html', ctx)
 
 
 def public_projects(request, fund):
@@ -606,7 +606,7 @@ def public_projects(request, fund):
         'active_status': status,
         'summary': services.fund_summary(ctx['fund'], fiscal_year, published_only=True),
     })
-    return render(request, 'finance/public/projects.html', ctx)
+    return render(request, 'finance/portal/projects.html', ctx)
 
 
 def public_project(request, pk):
@@ -623,7 +623,7 @@ def public_project(request, pk):
         ).select_related('allocation'),
         'reports': project.accomplishment_reports.filter(is_public=True),
     })
-    return render(request, 'finance/public/project.html', ctx)
+    return render(request, 'finance/portal/project.html', ctx)
 
 
 def public_reports(request, fund):
@@ -634,4 +634,4 @@ def public_reports(request, fund):
         ctx['fund'], fiscal_year, public_only=True
     )
     ctx['summary'] = services.fund_summary(ctx['fund'], fiscal_year, published_only=True)
-    return render(request, 'finance/public/reports.html', ctx)
+    return render(request, 'finance/portal/reports.html', ctx)
