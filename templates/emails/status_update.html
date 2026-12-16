@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+    body { font-family: Arial, sans-serif; color: #333; line-height: 1.6; }
+    .container { max-width: 600px; margin: auto; padding: 30px; border: 1px solid #e2eaf2; border-radius: 8px; }
+    .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0C2340; padding-bottom: 15px; }
+    .title { color: #0C2340; font-size: 22px; font-weight: bold; margin: 5px 0; }
+    .badge { background: #0C2340; color: white; padding: 6px 16px;
+             border-radius: 20px; font-size: 14px; font-weight: bold; display: inline-block; }
+    .btn { background: #8A1525; color: white !important; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block; margin-top: 15px; }
+    .footer { margin-top: 40px; font-size: 11px; color: #7a8b9e; border-top: 1px solid #e2eaf2; padding-top: 15px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h2 class="title">🏛️ Barangay Connect</h2>
+        <span style="font-size: 12px; color: #7a8b9e; font-weight: bold;">LGU CITIZEN SERVICES UPDATE</span>
+    </div>
+    
+    <p>Dear <strong>{{ resident_name }}</strong>,</p>
+    <p>We are writing to inform you that your submitted complaint report <strong>#{{ tracking_code }}</strong> (<em>{{ complaint_title }}</em>) has received an official status update.</p>
+
+    <div style="margin: 20px 0; text-align: center;">
+        <span class="badge">Status: {{ new_status }}</span>
+    </div>
+    
+    <div style="background-color: #f4f6f9; border-left: 4px solid #8A1525; padding: 15px; border-radius: 0 4px 4px 0; margin-bottom: 25px;">
+        <p style="margin: 0; font-style: italic;">&ldquo;{{ status_message }}&rdquo;</p>
+    </div>
+
+    <div style="text-align: center;">
+        <a href="{{ complaint_url }}?code={{ tracking_code }}" class="btn">
+            🔍 Track Report Online
+        </a>
+    </div>
+
+    <div class="footer">
+        <p>This is an automated administrative notification from the Barangay Connect System.</p>
+        <p>Please do not reply directly to this message. If you need further assistance, please contact the Barangay Secretariat.</p>
+    </div>
+</div>
+</body>
+</html>

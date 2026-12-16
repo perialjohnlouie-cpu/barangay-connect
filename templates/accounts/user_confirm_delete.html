@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Delete Account — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto my-12 border border-danger-custom/25 bg-white p-8 rounded-md shadow-md text-left">
+    <div class="flex items-center gap-3 border-b border-border-light pb-4 mb-6">
+        <span class="text-2xl text-danger-custom">⚠️</span>
+        <div>
+            <h2 class="font-heading font-black text-lg text-primary leading-tight">Delete Official Account</h2>
+            <p class="text-xs text-text-muted mt-0.5 font-semibold">This action cannot be undone.</p>
+        </div>
+    </div>
+
+    <p class="text-sm text-text-secondary leading-relaxed font-semibold mb-6">
+        Are you sure you want to permanently delete the account for **{{ target_user.get_full_name|default:target_user.username }}** (`{{ target_user.username }}`)?
+        They will immediately lose access to the Barangay Command Panel and all official functions.
+    </p>
+
+    <form method="POST" class="flex items-center justify-end gap-3">
+        {% csrf_token %}
+        <a href="{% url 'user_list' %}" class="px-4 py-2.5 border border-border-custom rounded-sm text-xs font-bold text-text-secondary hover:bg-bg-primary transition-all">
+            Cancel, Keep Account
+        </a>
+        <button type="submit" class="px-5 py-2.5 bg-danger-bg text-danger-custom border border-danger-custom/30 rounded-sm text-xs font-bold hover:bg-danger-custom hover:text-white hover:border-danger-custom transition-all cursor-pointer">
+            Yes, Delete Account
+        </button>
+    </form>
+</div>
+{% endblock %}

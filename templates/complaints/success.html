@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Complaint Submitted Successfully — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="success-page max-w-lg mx-auto my-12 border border-border-custom bg-white p-8 rounded-md shadow-sm text-center flex flex-col items-center gap-6">
+    <div class="w-16 h-16 rounded-full bg-success-bg border border-success-custom/20 text-success-custom flex items-center justify-center text-3xl shadow-sm">
+        ✓
+    </div>
+    
+    <div class="flex flex-col gap-2">
+        <h2 class="font-heading font-black text-2xl text-primary leading-tight">Report Submitted Successfully!</h2>
+        <p class="text-sm text-text-secondary">Thank you for reporting, <strong>{{ complaint.submitter_name }}</strong>. We have registered your concern.</p>
+    </div>
+
+    <div class="tracking-box w-full p-6 bg-bg-secondary border border-border-light rounded-sm flex flex-col items-center gap-2">
+        <span class="text-[10px] text-text-muted font-bold tracking-widest uppercase">Your unique Tracking Code</span>
+        <div class="tracking-code font-mono text-3xl font-black text-secondary tracking-widest bg-white border border-border-custom px-6 py-2 rounded-sm select-all">
+            {{ complaint.tracking_code }}
+        </div>
+        <p class="tracking-note text-xs text-text-secondary leading-relaxed font-semibold max-w-xs mt-2">
+            ⚠️ <strong>Save this code.</strong> You will need to enter this code to check progress updates, response messages, and resolution outcomes.
+        </p>
+    </div>
+
+    <div class="next-steps flex flex-col sm:flex-row gap-3 w-full border-t border-border-light pt-6">
+        <a href="{% url 'track_complaint' %}?code={{ complaint.tracking_code }}" class="flex-1 py-2.5 bg-primary text-white text-xs font-bold border border-primary-dark rounded-sm hover:bg-primary-light hover:shadow-md transition-all flex items-center justify-center min-h-[44px]">
+            🔍 Track Status Now
+        </a>
+        <a href="{% url 'submit_complaint' %}" class="flex-1 py-2.5 bg-white border border-border-custom hover:border-primary text-text-secondary hover:text-primary text-xs font-bold rounded-sm transition-all flex items-center justify-center min-h-[44px]">
+            ✍️ Submit Another Report
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if complaint.submitter_contact and '@' in complaint.submitter_contact %}
+<!-- EmailJS Browser SDK -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script type="text/javascript">
+    (function() {
+        // 1. Initialize EmailJS with your Public Key
+        // Replace "YOUR_EMAILJS_PUBLIC_KEY" with your actual key from the EmailJS dashboard
+        const publicKey = "YOUR_EMAILJS_PUBLIC_KEY";
+        emailjs.init({ publicKey: publicKey });
+
+        const serviceID = "YOUR_SERVICE_ID";
+        const templateID = "YOUR_TEMPLATE_ID";
+
+        const templateParams = {
+            to_name: "{{ complaint.submitter_name|escapejs }}",
+            to_email: "{{ complaint.submitter_contact|escapejs }}",
+            tracking_code: "{{ complaint.tracking_code|escapejs }}",
+            complaint_title: "{{ complaint.title|escapejs }}",
+            track_url: window.location.origin + "{% url 'track_complaint' %}?code={{ complaint.tracking_code|escapejs }}"
+        };
+
+        // Send Email if configuration is active
+        if (publicKey !== "YOUR_EMAILJS_PUBLIC_KEY") {
+            emailjs.send(serviceID, templateID, templateParams)
+                .then(function(response) {
+                    console.log('Success sending tracking code email via EmailJS!', response.status, response.text);
+                }, function(error) {
+                    console.log('Failed sending tracking code email via EmailJS...', error);
+                });
+        } else {
+            console.log("EmailJS setup: Please replace YOUR_EMAILJS_PUBLIC_KEY, YOUR_SERVICE_ID, and YOUR_TEMPLATE_ID with your EmailJS credentials to enable automatic email dispatch.");
+        }
+    })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+{% block title %}Track Complaint Status — Barangay Connect{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .timeline { position: relative; padding-left: 30px; }
+    .timeline::before {
+        content: ''; position: absolute; left: 10px;
+        top: 0; bottom: 0; width: 2px; background: var(--border-custom, #D1DCE8);
+    }
+    .timeline-item { position: relative; margin-bottom: 24px; }
+    .timeline-dot {
+        position: absolute; left: -26px; top: 4px;
+        width: 14px; height: 14px; border-radius: 50%;
+        background: var(--primary, #0C2340); border: 2px solid white;
+        box-shadow: 0 0 0 2px var(--primary, #0C2340);
+    }
+    #detail-map { width: 100%; height: 280px; border-radius: 6px; border: 1px solid var(--border-custom, #D1DCE8); margin-top: 6px; }
+    .status-badge {
+        display: inline-block; padding: 4px 12px;
+        border-radius: 20px; font-size: 0.82em; font-weight: 600;
+        text-transform: uppercase; border: 1px solid transparent;
+    }
+    .badge-pending    { background: #FFF3CD; color: #856404; border-color: #ffeeba; }
+    .badge-under_review { background: #D1ECF1; color: #0C5460; border-color: #bee5eb; }
+    .badge-in_progress  { background: #CCE5FF; color: #004085; border-color: #b8daff; }
+    .badge-resolved     { background: #D4EDDA; color: #155724; border-color: #c3e6cb; }
+    .badge-rejected     { background: #F8D7DA; color: #721C24; border-color: #f5c6cb; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto my-8 flex flex-col gap-6">
+    <!-- Search Form -->
+    <div class="border border-border-custom bg-white p-6 sm:p-8 rounded-md shadow-sm text-left flex flex-col gap-3">
+        <div class="flex items-center gap-2 border-b border-border-custom pb-3 mb-2">
+            <span class="w-2.5 h-6 bg-primary rounded-sm"></span>
+            <h1 class="font-heading font-black text-xl text-primary tracking-wide">
+                Anonymous Complaint Tracker
+            </h1>
+        </div>
+        <p class="text-sm text-text-secondary leading-relaxed font-semibold">
+            Enter the 8-character unique tracking code generated when your report was submitted. Login is not required.
+        </p>
+
+        <form method="POST" class="flex flex-col sm:flex-row gap-2 mt-2">
+            {% csrf_token %}
+            <input type="text" name="tracking_code"
+                   placeholder="Enter tracking code (e.g. AB12CD34)"
+                   class="flex-1 px-4 py-2.5 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary placeholder:text-text-muted"
+                   style="text-transform:uppercase;"
+                   value="{{ tracking_code|default:'' }}"
+                   required>
+            <button type="submit" class="px-6 py-2.5 bg-primary text-white text-sm font-bold border border-primary-dark rounded-sm hover:bg-primary-light transition-all flex items-center justify-center min-h-[44px] cursor-pointer">
+                Track Status
+            </button>
+        </form>
+    </div>
+
+    {% if messages %}
+        <div class="text-left">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} p-3 text-xs font-bold rounded-sm border bg-danger-bg text-danger-custom border-danger-custom/20">
+                ⚠️ {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if complaint %}
+    <!-- Details Panel -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left items-start">
+        
+        <!-- Left Hand: Core Info & Timeline -->
+        <div class="md:col-span-2 flex flex-col gap-6">
+            <section class="border border-border-custom bg-white p-6 sm:p-8 rounded-md shadow-sm flex flex-col gap-4">
+                <div class="flex flex-wrap items-center gap-3 border-b border-border-light pb-4">
+                    <span class="status-badge badge-{{ complaint.status }}">
+                        {{ complaint.get_status_display }}
+                    </span>
+                    <span class="font-mono text-xs font-bold text-text-muted bg-bg-secondary px-2.5 py-0.5 border border-border-custom rounded-sm">
+                        Code: {{ complaint.tracking_code }}
+                    </span>
+                    <span class="text-xs text-text-muted font-bold ml-auto">
+                        Reported on {{ complaint.submitted_at|date:"F d, Y" }}
+                    </span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-[10px] text-text-muted font-bold tracking-widest uppercase">Category: {{ complaint.category|default:"General / Others" }}</span>
+                    <h2 class="font-heading font-black text-xl text-primary leading-tight">{{ complaint.title }}</h2>
+                </div>
+
+                <div class="text-sm text-text-secondary leading-relaxed font-semibold">
+                    <strong>Report Details:</strong>
+                    <p class="mt-1 whitespace-pre-wrap">{{ complaint.description }}</p>
+                </div>
+
+                {% if complaint.image_url %}
+                <div class="mt-4 flex flex-col gap-2">
+                    <span class="text-[10px] text-text-muted font-bold tracking-widest uppercase">Proof Image Attachment</span>
+                    <div class="relative w-full max-h-80 bg-bg-secondary rounded-sm overflow-hidden border border-border-custom flex items-center justify-center">
+                        <img src="{{ complaint.image_url }}" alt="Proof" class="max-w-full max-h-80 object-contain">
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- Status Timeline -->
+            <section class="border border-border-custom bg-white p-6 sm:p-8 rounded-md shadow-sm flex flex-col gap-5">
+                <h3 class="font-heading font-black text-base text-primary">Case Timeline Status Logs</h3>
+                
+                <div class="timeline">
+                    <!-- Current status (merged with the latest change's note) -->
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <strong>{{ complaint.get_status_display }}</strong>
+                        <span style="color:#888; font-size:0.85em; font-weight: bold; margin-left:8px;">
+                            {{ complaint.updated_at|date:"M d, Y H:i" }}
+                        </span>
+                        {% with latest=status_history.0 %}
+                        {% if latest and latest.notes %}
+                        <p class="text-xs text-text-secondary font-semibold mt-1 bg-bg-primary p-2 border border-border-light rounded-sm italic">
+                            &ldquo;{{ latest.notes }}&rdquo;
+                        </p>
+                        {% else %}
+                        <p class="text-xs text-text-secondary font-semibold mt-0.5">Current status</p>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+
+                    {% for history in status_history %}
+                    {% if not forloop.first %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot" style="background:#999; box-shadow: 0 0 0 2px #999;"></div>
+                        <strong>{{ history.new_status_label }}</strong>
+                        <span style="color:#888; font-size:0.85em; font-weight: bold; margin-left:8px;">
+                            {{ history.changed_at|date:"M d, Y H:i" }}
+                        </span>
+                        {% if history.notes %}
+                        <p class="text-xs text-text-secondary font-semibold mt-1 bg-bg-primary p-2 border border-border-light rounded-sm italic">
+                            &ldquo;{{ history.notes }}&rdquo;
+                        </p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+
+                    <div class="timeline-item">
+                        <div class="timeline-dot" style="background:#ccc; box-shadow: 0 0 0 2px #ccc;"></div>
+                        <strong>Report Submitted</strong>
+                        <span style="color:#888; font-size:0.85em; font-weight: bold; margin-left:8px;">
+                            {{ complaint.submitted_at|date:"M d, Y H:i" }}
+                        </span>
+                        <p class="text-xs text-text-secondary font-semibold mt-0.5">Report submitted by {{ complaint.submitter_name }}</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right Hand: Map & Official Comments -->
+        <div class="flex flex-col gap-6">
+            {% if complaint.latitude and complaint.longitude %}
+            <section class="border border-border-custom bg-white p-5 rounded-md shadow-sm flex flex-col gap-3">
+                <h3 class="font-heading font-bold text-sm text-primary">Incident Coordinate Pin</h3>
+                <div id="detail-map"></div>
+                <div class="flex flex-col p-2 bg-bg-primary rounded-sm border border-border-light text-[11px] leading-snug">
+                    <span class="text-[9px] text-text-muted uppercase tracking-wider font-bold">Reported Address</span>
+                    <strong class="text-text-secondary mt-0.5">{{ complaint.location_address }}</strong>
+                </div>
+            </section>
+            {% endif %}
+
+            <section class="border border-border-custom bg-white p-5 rounded-md shadow-sm flex flex-col gap-4">
+                <h3 class="font-heading font-bold text-sm text-primary">Official Updates</h3>
+                <div class="flex flex-col gap-3 max-h-72 overflow-y-auto">
+                    {% with public_responses=complaint.responses.all %}
+                        {% if public_responses %}
+                            {% for response in public_responses %}
+                                {% if response.is_public %}
+                                <div class="p-3 bg-bg-primary border border-border-light rounded-sm flex flex-col gap-1 text-xs">
+                                    <div class="flex items-center justify-between font-bold text-primary">
+                                        <span>🏛️ Barangay Official</span>
+                                        <span class="text-text-muted font-semibold">{{ response.created_at|date:"M d, Y" }}</span>
+                                    </div>
+                                    <p class="text-text-secondary font-semibold leading-relaxed mt-0.5">{{ response.message }}</p>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <div class="p-6 bg-bg-secondary/40 border border-dashed border-border-custom rounded-sm text-center text-xs text-text-muted font-semibold italic">
+                                No correspondence log recorded yet.
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </section>
+        </div>
+
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if complaint and complaint.latitude and complaint.longitude %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const lat = parseFloat("{{ complaint.latitude }}");
+        const lng = parseFloat("{{ complaint.longitude }}");
+        const map = L.map('detail-map').setView([lat, lng], 16);
+        const satelliteLayer = L.layerGroup([
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri',
+                maxZoom: 19
+            }),
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19
+            }),
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19
+            })
+        ]).addTo(map);
+        const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+        });
+        L.control.layers({ 'Satellite': satelliteLayer, 'Street': streetLayer }, null, { position: 'topright' }).addTo(map);
+        setTimeout(() => map.invalidateSize(), 200);
+        L.marker([lat, lng]).addTo(map).bindPopup("<b>Reported Incident Location</b>").openPopup();
+    });
+</script>
+{% endif %}
+{% endblock %}

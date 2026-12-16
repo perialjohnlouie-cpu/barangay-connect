@@ -1,0 +1,57 @@
+<footer class="w-full bg-primary text-white border-t border-accent mt-auto py-10 px-6 sm:px-12 select-none" aria-label="Official Footer">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+        <!-- Seal and Brand -->
+        <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-3">
+                <img
+                    src="/static/images/barangay_seal.png"
+                    alt="Barangay Seal"
+                    class="h-12 w-12 object-contain border border-accent rounded-full p-0.5"
+                    onerror="this.style.display='none'"
+                />
+                <div class="flex flex-col">
+                    <span class="font-heading font-[900] text-sm tracking-wide text-accent">
+                        BARANGAY CONNECT
+                    </span>
+                    <span class="text-[9px] text-text-muted font-bold tracking-widest uppercase">
+                        LGU Official Platform
+                    </span>
+                </div>
+            </div>
+            <p class="text-xs text-text-muted max-w-sm font-medium leading-relaxed">
+                A unified local government initiative designed to streamline resident concern submissions, transparency reports, and official actions.
+            </p>
+        </div>
+
+        <!-- Citizen Hotlines -->
+        <div class="flex flex-col gap-3">
+            <span class="font-heading text-xs font-bold text-accent tracking-widest uppercase">
+                Emergency & Hotlines
+            </span>
+            <ul class="text-xs text-text-muted space-y-2 font-semibold">
+                <li class="flex items-center gap-2">
+                    <span class="text-accent">🚨</span> Emergency Response: 911
+                </li>
+                <li class="flex items-center gap-2">
+                    <span class="text-accent">📞</span> Barangay Desk: (02) 8123-4567
+                </li>
+                <li class="flex items-center gap-2">
+                    <span class="text-accent">✉️</span> Support: support@barangayconnect.gov.ph
+                </li>
+            </ul>
+        </div>
+
+        <!-- Standard Republic Footnote -->
+        <div class="flex flex-col gap-3">
+            <span class="font-heading text-xs font-bold text-accent tracking-widest uppercase">
+                About the government
+            </span>
+            <p class="text-xs text-text-muted font-medium leading-relaxed">
+                Learn more about the Philippine government, its structure, how government works, and the people behind it. Visit the official portal at <a href="https://www.gov.ph" class="text-accent hover:underline font-bold" target="_blank" rel="noopener noreferrer">gov.ph</a>.
+            </p>
+        </div>
+    </div>
+    <div class="w-full text-center border-t border-accent/20 pt-6 mt-8 text-[10px] font-semibold text-text-muted tracking-wider">
+        © {% now "Y" %} Barangay Connect. All Rights Reserved. Under Philippine Law.
+    </div>
+</footer>

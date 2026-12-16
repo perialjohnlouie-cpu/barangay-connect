@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Sign In — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="auth-container max-w-md mx-auto my-12 border border-border-custom bg-white p-8 rounded-md shadow-sm">
+    <div class="flex flex-col items-center gap-3 text-center mb-6">
+        <img src="/static/images/barangay_seal.png" alt="Barangay Seal" class="h-20 w-20 object-contain" onerror="this.style.display='none'">
+        <h2 class="font-heading font-black text-2xl text-primary leading-none">Barangay Connect Portal</h2>
+        <p class="text-xs text-text-secondary font-bold tracking-wide uppercase">Sign In to Your Account</p>
+    </div>
+
+
+
+    {% if messages %}
+        <div class="mb-4">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} p-3 text-xs font-bold rounded-sm border {% if message.tags == 'error' %}bg-danger-bg text-danger-custom border-danger-custom/20{% else %}bg-success-bg text-success-custom border-success-custom/20{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="POST" class="flex flex-col gap-4">
+        {% csrf_token %}
+        <div class="form-group flex flex-col gap-1.5 text-left">
+            <label for="username" class="text-xs font-bold text-text-secondary uppercase">Username</label>
+            <input type="text" id="username" name="username" autocomplete="username" class="px-4 py-2 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary" required autofocus>
+        </div>
+        <div class="form-group flex flex-col gap-1.5 text-left">
+            <label for="password" class="text-xs font-bold text-text-secondary uppercase">Password</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" class="px-4 py-2 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary" required>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-primary text-white text-sm font-bold border border-primary-dark rounded-sm hover:bg-primary-light hover:shadow-md transition-all flex items-center justify-center min-h-[44px] cursor-pointer">
+            Sign In
+        </button>
+    </form>
+
+    <div class="auth-footer border-t border-border-light pt-4 mt-6 text-center text-xs font-bold text-text-muted flex flex-col gap-2">
+        <div class="text-[11px]">
+            Residents do not need an account to submit concerns.
+            <a href="{% url 'submit_complaint' %}" class="text-primary hover:underline ml-1">File complaint as guest</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

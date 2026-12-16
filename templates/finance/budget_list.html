@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ fund_short }} Budget Allocation — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>🧾 {{ fund_short }} Budget Allocation</h2>
+    <p class="subtitle">
+        {{ fund_label }}{% if fiscal_year %} · Fiscal Year {{ fiscal_year.year }}{% endif %}
+    </p>
+</div>
+
+{% include 'finance/partials/toolbar.html' with base_url=request.path show_fund_switch=True switch_url='finance_budget_list' %}
+
+<div class="card-head">
+    <div class="figure-grid" style="flex: 1;">
+        <div class="figure">
+            <span class="figure-value money">₱{{ summary.total_budget|floatformat:2|intcomma }}</span>
+            <span class="figure-label">Approved budget</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value money">₱{{ summary.total_expense|floatformat:2|intcomma }}</span>
+            <span class="figure-label">Spent to date</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value money{% if summary.is_over_budget %} is-negative{% endif %}">
+                ₱{{ summary.unspent|floatformat:2|intcomma }}
+            </span>
+            <span class="figure-label">Unspent</span>
+        </div>
+    </div>
+    <a href="{% url 'finance_budget_create' fund=fund %}" class="btn btn-primary">+ Add budget line</a>
+</div>
+
+<div class="filter-bar">
+    <form method="get" style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center;">
+        <input type="hidden" name="year" value="{{ fiscal_year.year|default_if_none:'' }}">
+        <select name="category" onchange="this.form.submit()">
+            <option value="">All categories</option>
+            {% for value, label in category_choices %}
+            <option value="{{ value }}" {% if active_category == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-secondary">Filter</button></noscript>
+        {% if active_category %}
+        <a href="?year={{ fiscal_year.year|default_if_none:'' }}" class="btn btn-sm btn-secondary">Clear filter</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if allocations %}
+<div style="overflow-x: auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Budget line</th>
+                <th>Category</th>
+                <th class="money">Allocated</th>
+                <th class="money">Spent</th>
+                <th class="money">Remaining</th>
+                <th style="min-width: 170px;">Utilization</th>
+                <th>Public</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for a in allocations %}
+            <tr>
+                <td>
+                    <strong>{{ a.title }}</strong>
+                    {% if a.description %}
+                    <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">
+                        {{ a.description|truncatechars:70 }}
+                    </div>
+                    {% endif %}
+                </td>
+                <td>{{ a.get_category_display }}</td>
+                <td class="money">₱{{ a.allocated_amount|floatformat:2|intcomma }}</td>
+                <td class="money">₱{{ a.spent|floatformat:2|intcomma }}</td>
+                <td class="money{% if a.remaining < 0 %} money-negative{% endif %}">
+                    ₱{{ a.remaining|floatformat:2|intcomma }}
+                </td>
+                <td>
+                    {% include 'finance/partials/meter.html' with width=a.meter_width pct=a.utilization state=a.utilization_state spent=a.spent allocated=a.allocated_amount over=a.is_over_budget %}
+                </td>
+                <td>
+                    {% if a.is_published %}
+                    <span class="badge badge-completed">✓ Published</span>
+                    {% else %}
+                    <span class="badge badge-draft">Internal</span>
+                    {% endif %}
+                </td>
+                <td style="white-space: nowrap;">
+                    <a href="{% url 'finance_budget_edit' pk=a.pk %}" class="btn btn-sm btn-secondary">Edit</a>
+                    <a href="{% url 'finance_budget_delete' pk=a.pk %}" class="btn btn-sm btn-danger">Delete</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <span class="empty-icon">🧾</span>
+        <h3>No budget lines{% if active_category %} in this category{% endif %}</h3>
+        <p>
+            {% if fiscal_year %}
+            Add the approved {{ fund_short }} budget for FY {{ fiscal_year.year }}, then charge expenses against each line.
+            {% else %}
+            Create a fiscal year first, then add the approved budget.
+            {% endif %}
+        </p>
+        {% if fiscal_year %}
+        <a href="{% url 'finance_budget_create' fund=fund %}" class="btn btn-primary" style="margin-top: var(--space-4);">
+            Add a budget line
+        </a>
+        {% else %}
+        <a href="{% url 'finance_fiscal_years' %}" class="btn btn-primary" style="margin-top: var(--space-4);">
+            Set up a fiscal year
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

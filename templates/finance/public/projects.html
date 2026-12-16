@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ fund_short }} Projects — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>{% if is_sk %}🏀 SK Projects &amp; Activities{% else %}🏗️ Barangay Projects{% endif %}</h2>
+    <p class="subtitle">
+        Approved projects, their budget and their current status
+        {% if fiscal_year %}· Fiscal Year {{ fiscal_year.year }}{% endif %}
+    </p>
+</div>
+
+<div class="fund-toolbar">
+    <label for="year-picker">Fiscal year</label>
+    <form method="get" action="{{ request.path }}">
+        <select name="year" id="year-picker" onchange="this.form.submit()">
+            {% for fy in fiscal_years %}
+            <option value="{{ fy.year }}" {% if fiscal_year and fy.pk == fiscal_year.pk %}selected{% endif %}>
+                {{ fy.year }}{% if fy.is_active %} (current){% endif %}
+            </option>
+            {% empty %}
+            <option value="">No fiscal years published</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-secondary">Go</button></noscript>
+    </form>
+    <div class="toolbar-spacer" style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+        <a href="{% url 'budget_fund' fund=fund %}?year={{ fiscal_year.year|default_if_none:'' }}" class="btn btn-sm btn-secondary">Budget &amp; expenses</a>
+        <a href="{% url 'budget_projects' fund=other_fund %}?year={{ fiscal_year.year|default_if_none:'' }}" class="btn btn-sm btn-secondary">{{ other_fund_short }} projects →</a>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form method="get" style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center;">
+        <input type="hidden" name="year" value="{{ fiscal_year.year|default_if_none:'' }}">
+        <select name="status" onchange="this.form.submit()">
+            <option value="">All statuses</option>
+            {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if active_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-secondary">Filter</button></noscript>
+        {% if active_status %}
+        <a href="?year={{ fiscal_year.year|default_if_none:'' }}" class="btn btn-sm btn-secondary">Clear filter</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if page_obj and page_obj.object_list %}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-5);">
+    {% for p in page_obj %}
+    <div class="card">
+        <div class="card-head" style="margin-bottom: var(--space-3);">
+            <h3 style="font-size: 0.95rem;">
+                <a href="{% url 'budget_project_detail' pk=p.pk %}">{{ p.title }}</a>
+            </h3>
+            <span class="badge badge-{{ p.status }}">{{ p.get_status_display }}</span>
+        </div>
+
+        <p style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600; margin-bottom: var(--space-4);">
+            <code>{{ p.reference_code }}</code> · {{ p.get_category_display }}
+            {% if p.location %}<br>📍 {{ p.location }}{% endif %}
+        </p>
+
+        {% if p.description %}
+        <p style="font-size: 0.85rem; line-height: 1.6; color: var(--text-secondary); margin-bottom: var(--space-4);">
+            {{ p.description|truncatechars:130 }}
+        </p>
+        {% endif %}
+
+        <div style="margin-bottom: var(--space-4);">
+            <span class="figure-label" style="display: block; margin-bottom: var(--space-2);">Budget used</span>
+            {% include 'finance/partials/meter.html' with width=p.meter_width pct=p.utilization state=p.utilization_state spent=p.spent allocated=p.allocated_amount over=p.is_over_budget %}
+        </div>
+
+        <div>
+            <span class="figure-label" style="display: block; margin-bottom: var(--space-2);">Work completed</span>
+            <div class="meter">
+                <span class="meter-fill" style="width: {{ p.progress_percent }}%"></span>
+            </div>
+            <div class="meter-caption">
+                <span>{{ p.progress_percent }}% complete</span>
+                {% if p.target_completion_date %}
+                <span>Target: {{ p.target_completion_date|date:"M Y" }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <a href="{% url 'budget_project_detail' pk=p.pk %}" class="btn btn-sm btn-secondary" style="margin-top: var(--space-4);">
+            View details →
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="pagination">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}&year={{ fiscal_year.year|default_if_none:'' }}&status={{ active_status }}">← Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}&year={{ fiscal_year.year|default_if_none:'' }}&status={{ active_status }}">Next →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <span class="empty-icon">🏗️</span>
+        <h3>No approved projects{% if active_status %} with this status{% endif %}</h3>
+        <p>
+            Approved {{ fund_short }} projects appear here once the barangay publishes them{% if fiscal_year %} for FY {{ fiscal_year.year }}{% endif %}.
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

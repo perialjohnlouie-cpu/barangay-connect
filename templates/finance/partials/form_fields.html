@@ -1,0 +1,32 @@
+{% comment %}
+Shared field rendering for every finance form. Checkboxes get the inline
+treatment; everything else gets a stacked label + widget + help + errors.
+{% endcomment %}
+{% if form.non_field_errors %}
+<div class="alert alert-danger" style="padding: var(--space-3); background: var(--danger-bg); color: var(--danger); border: 1px solid #FFCDD2; border-radius: var(--radius-sm); font-size: 0.82rem; font-weight: 700; margin-bottom: var(--space-5);">
+    {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+</div>
+{% endif %}
+
+{% for field in form %}
+    {% if field.field.widget.input_type == 'checkbox' %}
+    <div class="form-group">
+        <div class="checkbox-group">
+            <label>
+                {{ field }} {{ field.label }}
+            </label>
+        </div>
+        {% if field.help_text %}<small class="helptext">{{ field.help_text|safe }}</small>{% endif %}
+        {% for error in field.errors %}<ul class="errorlist"><li>{{ error }}</li></ul>{% endfor %}
+    </div>
+    {% else %}
+    <div class="form-group">
+        <label for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} <span style="color: var(--secondary);">*</span>{% endif %}
+        </label>
+        {{ field }}
+        {% if field.help_text %}<small class="helptext">{{ field.help_text|safe }}</small>{% endif %}
+        {% for error in field.errors %}<ul class="errorlist"><li>{{ error }}</li></ul>{% endfor %}
+    </div>
+    {% endif %}
+{% endfor %}

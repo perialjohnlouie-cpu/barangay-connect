@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto my-6 border border-border-custom bg-white p-8 rounded-md shadow-sm">
+    <div class="text-left border-b border-border-light pb-4 mb-6">
+        <h2 class="font-heading font-black text-xl text-primary leading-tight">👤 {{ title }}</h2>
+        <p class="text-xs text-text-muted mt-1 font-semibold">
+            {% if is_create %}Configure credentials and permissions for a new official account.{% else %}Update user profile, change roles, or reset the password.{% endif %}
+        </p>
+    </div>
+
+    <form method="POST" class="flex flex-col gap-5 text-left">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger p-3 bg-danger-bg text-danger-custom text-xs font-bold border border-danger-custom/20 rounded-sm">
+            {% for err in form.non_field_errors %}
+            <div>{{ err }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Username -->
+            <div class="form-group flex flex-col gap-1.5 col-span-2">
+                <label for="{{ form.username.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Username</label>
+                {{ form.username }}
+                {% if form.username.help_text %}
+                <small class="text-[10px] text-text-muted font-semibold leading-relaxed">{{ form.username.help_text }}</small>
+                {% endif %}
+                {% if form.username.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.username.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Password -->
+            {% if is_create %}
+            <div class="form-group flex flex-col gap-1.5 col-span-2">
+                <label for="{{ form.password.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Password</label>
+                {{ form.password }}
+                {% if form.password.help_text %}
+                <small class="text-[10px] text-text-muted font-semibold leading-relaxed">{{ form.password.help_text }}</small>
+                {% endif %}
+                {% if form.password.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.password.errors.0 }}</span>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="form-group flex flex-col gap-1.5 col-span-2">
+                <label for="{{ form.new_password.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Reset Password (Optional)</label>
+                {{ form.new_password }}
+                {% if form.new_password.help_text %}
+                <small class="text-[10px] text-text-muted font-semibold leading-relaxed">{{ form.new_password.help_text }}</small>
+                {% endif %}
+                {% if form.new_password.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.new_password.errors.0 }}</span>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- First Name -->
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.first_name.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">First Name</label>
+                {{ form.first_name }}
+                {% if form.first_name.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.first_name.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Last Name -->
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.last_name.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Last Name</label>
+                {{ form.last_name }}
+                {% if form.last_name.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.last_name.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Email -->
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.email.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Email Address</label>
+                {{ form.email }}
+                {% if form.email.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.email.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Phone Number -->
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.phone_number.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Phone Number</label>
+                {{ form.phone_number }}
+                {% if form.phone_number.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.phone_number.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Position -->
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.position.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Position / Title</label>
+                {{ form.position }}
+                {% if form.position.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.position.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Role -->
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.role.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">System Access Role</label>
+                {{ form.role }}
+                {% if form.role.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.role.errors.0 }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="border-t border-border-light pt-4 mt-4 flex items-center justify-end gap-3">
+            <a href="{% url 'user_list' %}" class="px-4 py-2 border border-border-custom rounded-sm text-xs font-bold text-text-secondary hover:bg-bg-primary transition-all">
+                Cancel
+            </a>
+            <button type="submit" class="px-5 py-2 bg-primary text-white border border-primary-dark rounded-sm text-xs font-bold hover:bg-primary-light hover:shadow-md transition-all cursor-pointer">
+                {% if is_create %}Create Account{% else %}Save Changes{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ fund_short }} Income & Expenses — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>💵 {{ fund_short }} Income &amp; Expenses</h2>
+    <p class="subtitle">
+        {{ fund_label }}{% if fiscal_year %} · Fiscal Year {{ fiscal_year.year }}{% endif %}
+    </p>
+</div>
+
+{% include 'finance/partials/toolbar.html' with base_url=request.path show_fund_switch=True switch_url='finance_transaction_list' %}
+
+<div class="card-head">
+    <div class="figure-grid" style="flex: 1;">
+        <div class="figure">
+            <span class="figure-value money">₱{{ summary.total_income|floatformat:2|intcomma }}</span>
+            <span class="figure-label">Total income</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value money">₱{{ summary.total_expense|floatformat:2|intcomma }}</span>
+            <span class="figure-label">Total expenditures</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value money{% if summary.balance < 0 %} is-negative{% endif %}">
+                ₱{{ summary.balance|floatformat:2|intcomma }}
+            </span>
+            <span class="figure-label">Cash balance</span>
+        </div>
+    </div>
+    <a href="{% url 'finance_transaction_create' fund=fund %}" class="btn btn-primary">+ Record entry</a>
+</div>
+
+<div class="filter-bar">
+    <form method="get" style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center;">
+        <input type="hidden" name="year" value="{{ fiscal_year.year|default_if_none:'' }}">
+        <input type="search" name="q" value="{{ search }}" placeholder="Search particulars, payee or reference no.">
+        <select name="type">
+            <option value="">Income and expenses</option>
+            {% for value, label in type_choices %}
+            <option value="{{ value }}" {% if active_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        {% if search or active_type %}
+        <a href="?year={{ fiscal_year.year|default_if_none:'' }}" class="btn btn-sm btn-secondary">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if page_obj and page_obj.object_list %}
+<div style="overflow-x: auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Particulars</th>
+                <th>Category / source</th>
+                <th>Payee / payer</th>
+                <th>Charged to</th>
+                <th>Ref. no.</th>
+                <th class="money">Amount</th>
+                <th>Public</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for t in page_obj %}
+            <tr>
+                <td style="white-space: nowrap;">{{ t.date|date:"M d, Y" }}</td>
+                <td>
+                    <span class="badge badge-{{ t.txn_type }}">
+                        {% if t.txn_type == 'income' %}▲ Income{% else %}▼ Expense{% endif %}
+                    </span>
+                </td>
+                <td>{{ t.particulars }}</td>
+                <td>{{ t.category_label }}</td>
+                <td>{{ t.payee|default:"—" }}</td>
+                <td>
+                    {% if t.project %}
+                    <a href="{% url 'finance_project_detail' pk=t.project.pk %}">{{ t.project.reference_code }}</a>
+                    {% elif t.allocation %}{{ t.allocation.title|truncatechars:26 }}
+                    {% else %}<span style="color: var(--text-muted);">—</span>{% endif %}
+                </td>
+                <td>
+                    {% if t.receipt %}
+                    <a href="{{ t.receipt.url }}" target="_blank" rel="noopener">{{ t.reference_no|default:"View" }}</a>
+                    {% else %}{{ t.reference_no|default:"—" }}{% endif %}
+                </td>
+                <td class="money">₱{{ t.amount|floatformat:2|intcomma }}</td>
+                <td>
+                    {% if t.is_public %}
+                    <span class="badge badge-completed">✓ Public</span>
+                    {% else %}
+                    <span class="badge badge-draft">Internal</span>
+                    {% endif %}
+                </td>
+                <td style="white-space: nowrap;">
+                    <a href="{% url 'finance_transaction_edit' pk=t.pk %}" class="btn btn-sm btn-secondary">Edit</a>
+                    <a href="{% url 'finance_transaction_delete' pk=t.pk %}" class="btn btn-sm btn-danger">Delete</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="pagination">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}&year={{ fiscal_year.year|default_if_none:'' }}&type={{ active_type }}&q={{ search }}">← Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}&year={{ fiscal_year.year|default_if_none:'' }}&type={{ active_type }}&q={{ search }}">Next →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <span class="empty-icon">💵</span>
+        <h3>No entries{% if search or active_type %} match your filter{% endif %}</h3>
+        <p>
+            {% if fiscal_year %}
+            Record the {{ fund_short }} fund's receipts and disbursements — these totals drive the financial report and the public expenditure listing.
+            {% else %}
+            Create a fiscal year first, then record income and expenses.
+            {% endif %}
+        </p>
+        {% if fiscal_year %}
+        <a href="{% url 'finance_transaction_create' fund=fund %}" class="btn btn-primary" style="margin-top: var(--space-4);">
+            Record an entry
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

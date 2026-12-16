@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ fund_short }} Accomplishment Reports — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>📝 {{ fund_short }} Accomplishment Reports</h2>
+    <p class="subtitle">
+        What was actually delivered each period
+        {% if fiscal_year %}· Fiscal Year {{ fiscal_year.year }}{% endif %}
+    </p>
+</div>
+
+<div class="fund-toolbar">
+    <label for="year-picker">Fiscal year</label>
+    <form method="get" action="{{ request.path }}">
+        <select name="year" id="year-picker" onchange="this.form.submit()">
+            {% for fy in fiscal_years %}
+            <option value="{{ fy.year }}" {% if fiscal_year and fy.pk == fiscal_year.pk %}selected{% endif %}>
+                {{ fy.year }}{% if fy.is_active %} (current){% endif %}
+            </option>
+            {% empty %}
+            <option value="">No fiscal years published</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-secondary">Go</button></noscript>
+    </form>
+    <div class="toolbar-spacer" style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+        <a href="{% url 'budget_fund' fund=fund %}?year={{ fiscal_year.year|default_if_none:'' }}" class="btn btn-sm btn-secondary">Budget &amp; expenses</a>
+        <a href="{% url 'budget_projects' fund=fund %}?year={{ fiscal_year.year|default_if_none:'' }}" class="btn btn-sm btn-secondary">Projects</a>
+        <a href="{% url 'budget_reports' fund=other_fund %}?year={{ fiscal_year.year|default_if_none:'' }}" class="btn btn-sm btn-secondary">{{ other_fund_short }} reports →</a>
+    </div>
+</div>
+
+{% if reports %}
+<div style="display: flex; flex-direction: column; gap: var(--space-6);">
+    {% for r in reports %}
+    <div class="card">
+        <div class="card-head">
+            <h3>{{ r.title }}</h3>
+            <span class="card-hint">{{ r.period_covered }}</span>
+        </div>
+
+        {% if r.project %}
+        <p style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-3);">
+            Project:
+            {% if r.project.is_published %}
+            <a href="{% url 'budget_project_detail' pk=r.project.pk %}">{{ r.project.reference_code }} — {{ r.project.title }}</a>
+            {% else %}
+            {{ r.project.reference_code }} — {{ r.project.title }}
+            {% endif %}
+        </p>
+        {% else %}
+        <p style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-3);">
+            Fund-wide report ({{ fund_label }})
+        </p>
+        {% endif %}
+
+        <p style="font-size: 0.9rem; line-height: 1.75; color: var(--text-secondary); white-space: pre-line;">{{ r.narrative }}</p>
+
+        {% if r.file %}
+        <a href="{{ r.file.url }}" class="btn btn-sm btn-secondary" target="_blank" rel="noopener" style="margin-top: var(--space-4);">
+            📥 Download signed copy
+        </a>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <span class="empty-icon">📝</span>
+        <h3>No published reports</h3>
+        <p>
+            {{ fund_short }} accomplishment reports appear here once the barangay publishes them{% if fiscal_year %} for FY {{ fiscal_year.year }}{% endif %}.
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

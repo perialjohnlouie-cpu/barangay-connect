@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}{{ announcement.title }} — BarangayConnect{% endblock %}
+{% block content %}
+<div class="announcement-detail">
+    {% if announcement.cover_image %}
+    <div class="cover">
+        <img src="{{ announcement.cover_image.url }}" alt="{{ announcement.title }}">
+    </div>
+    {% elif announcement.cover_image_url %}
+    <div class="cover">
+        <img src="{{ announcement.cover_image_url }}" alt="{{ announcement.title }}">
+    </div>
+    {% endif %}
+
+    <div class="page-header">
+        <span class="type-tag type-{{ announcement.announcement_type }}">{{ announcement.get_announcement_type_display }}</span>
+        {% if announcement.is_urgent %}<span class="urgent-badge" style="margin-left:8px;">🚨 URGENT</span>{% endif %}
+        <h1 style="margin-top:var(--space-3);">{{ announcement.title }}</h1>
+        <div class="meta">
+            <span>📅 {{ announcement.published_at|date:"F d, Y" }}</span>
+            <span>👁 {{ announcement.view_count }} views</span>
+            {% if announcement.posted_by %}
+            <span>👤 {{ announcement.posted_by.get_full_name|default:announcement.posted_by.username }}</span>
+            {% endif %}
+            {% if announcement.event_date %}
+            <span>🗓️ Event: {{ announcement.event_date|date:"M d, Y" }}</span>
+            {% endif %}
+            {% if announcement.event_location %}
+            <span>📍 {{ announcement.event_location }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="content">
+        {{ announcement.content|linebreaks }}
+    </div>
+
+    {% if announcement.attachment %}
+    <div class="card" style="margin-top: var(--space-6);">
+        <h4 style="margin-bottom: var(--space-3);">📎 Attached Document</h4>
+        <a href="{{ announcement.attachment.url }}" class="btn btn-secondary" target="_blank">
+            📄 {{ announcement.attachment_name|default:"Download Attachment" }}
+        </a>
+    </div>
+    {% endif %}
+
+    <div style="margin-top: var(--space-8);">
+        <a href="{% url 'announcement_list' %}" class="btn btn-secondary">← Back to Announcements</a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'edit_announcement' announcement.pk %}" class="btn btn-primary" style="margin-left:8px;">✏️ Edit</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

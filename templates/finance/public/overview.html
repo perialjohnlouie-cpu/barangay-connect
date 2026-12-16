@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Budget Transparency — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>💰 Saan Napupunta ang Budget?</h2>
+    <p class="subtitle">
+        Barangay and SK funds, projects and expenditures — open for every resident to inspect
+        {% if fiscal_year %}· Fiscal Year {{ fiscal_year.year }}{% endif %}
+    </p>
+</div>
+
+<div class="fund-toolbar">
+    <label for="year-picker">Fiscal year</label>
+    <form method="get" action="{% url 'budget_transparency' %}">
+        <select name="year" id="year-picker" onchange="this.form.submit()">
+            {% for fy in fiscal_years %}
+            <option value="{{ fy.year }}" {% if fiscal_year and fy.pk == fiscal_year.pk %}selected{% endif %}>
+                {{ fy.year }}{% if fy.is_active %} (current){% endif %}
+            </option>
+            {% empty %}
+            <option value="">No fiscal years published yet</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-secondary">Go</button></noscript>
+    </form>
+    <div class="toolbar-spacer">
+        <a href="{% url 'transparency_board' %}" class="btn btn-sm btn-secondary">📋 Transparency board</a>
+    </div>
+</div>
+
+{% if not fiscal_year %}
+<div class="card">
+    <div class="empty-state">
+        <span class="empty-icon">📅</span>
+        <h3>Nothing published yet</h3>
+        <p>Budget and project information will appear here once the barangay publishes it.</p>
+    </div>
+</div>
+{% else %}
+
+<div class="detail-layout" style="grid-template-columns: 1fr;">
+{% for f in funds %}
+    <div class="card">
+        <div class="card-head">
+            <h3>{% if f.slug == 'sk' %}🧑‍🎓{% else %}🏛️{% endif %} {{ f.label }}</h3>
+            <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+                <a href="{% url 'budget_fund' fund=f.slug %}?year={{ fiscal_year.year }}" class="btn btn-sm btn-primary">
+                    Budget &amp; expenses
+                </a>
+                <a href="{% url 'budget_projects' fund=f.slug %}?year={{ fiscal_year.year }}" class="btn btn-sm btn-secondary">
+                    Projects
+                </a>
+                <a href="{% url 'budget_reports' fund=f.slug %}?year={{ fiscal_year.year }}" class="btn btn-sm btn-secondary">
+                    Reports
+                </a>
+            </div>
+        </div>
+
+        <div class="figure-grid" style="margin-bottom: var(--space-5);">
+            <div class="figure">
+                <span class="figure-value money">₱{{ f.summary.total_budget|floatformat:2|intcomma }}</span>
+                <span class="figure-label">Approved budget</span>
+            </div>
+            <div class="figure">
+                <span class="figure-value money">₱{{ f.summary.total_expense|floatformat:2|intcomma }}</span>
+                <span class="figure-label">Spent so far</span>
+            </div>
+            <div class="figure">
+                <span class="figure-value money{% if f.summary.is_over_budget %} is-negative{% endif %}">
+                    ₱{{ f.summary.unspent|floatformat:2|intcomma }}
+                </span>
+                <span class="figure-label">Still unspent</span>
+            </div>
+            <div class="figure">
+                <span class="figure-value">{{ f.summary.project_count }}</span>
+                <span class="figure-label">
+                    Projects · {{ f.summary.ongoing_count }} ongoing, {{ f.summary.completed_count }} done
+                </span>
+            </div>
+        </div>
+
+        {% if f.summary.total_budget %}
+        {% include 'finance/partials/meter.html' with width=f.summary.meter_width pct=f.summary.utilization state=f.state spent=f.summary.total_expense allocated=f.summary.total_budget over=f.summary.is_over_budget %}
+        {% else %}
+        <p style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">
+            No published budget for FY {{ fiscal_year.year }} yet.
+        </p>
+        {% endif %}
+    </div>
+{% endfor %}
+</div>
+
+<div class="card" style="margin-top: var(--space-6);">
+    <div class="card-head"><h3>Paano gamitin ang pahinang ito</h3></div>
+    <ul style="font-size: 0.88rem; line-height: 1.8; color: var(--text-secondary); padding-left: var(--space-5);">
+        <li><strong>Budget &amp; expenses</strong> — the approved budget per category, and every expenditure the barangay has published.</li>
+        <li><strong>Projects</strong> — approved projects with their budget, how much has been spent, and their current status.</li>
+        <li><strong>Reports</strong> — accomplishment reports describing what was actually delivered each period.</li>
+    </ul>
+    <p style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600; margin-top: var(--space-4);">
+        Figures cover records the barangay has published for the selected fiscal year. If something looks
+        wrong or incomplete, you can
+        <a href="{% url 'submit_complaint' %}">file a concern</a> and the barangay desk will respond.
+    </p>
+</div>
+{% endif %}
+{% endblock %}

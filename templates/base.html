@@ -1,0 +1,103 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Barangay Online Feedback, Complaint & Transparency System - Official Citizen Portal">
+    <title>{% block title %}Barangay Connect — Official Citizen Portal{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{% static 'images/no-barangay_seal.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}?v=1">
+    {% block extra_css %}{% endblock %}
+    <style>
+        /* Fix Leaflet + Tailwind CSS tile seams, overflow, and z-index stacking */
+        .leaflet-container {
+            width: 100% !important;
+            position: relative;
+            z-index: 0;
+            overflow: hidden;
+            background: #1a2230;
+            font-family: inherit;
+        }
+        .leaflet-container img.leaflet-tile {
+            max-width: none !important;
+            max-height: none !important;
+            outline: 1px solid transparent;
+        }
+        .leaflet-control-layers {
+            border-radius: 6px !important;
+            border: 1px solid rgba(12, 35, 64, 0.2) !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18) !important;
+            background: rgba(255, 255, 255, 0.96) !important;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .leaflet-control-layers-expanded {
+            padding: 6px 10px !important;
+        }
+        .leaflet-control-layers-base label {
+            display: flex !important;
+            align-items: center !important;
+            margin: 2px 0 !important;
+            padding: 2px 2px !important;
+            cursor: pointer;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            color: #1C2434 !important;
+            text-transform: none !important;
+            letter-spacing: 0 !important;
+            line-height: 1.3 !important;
+        }
+        .leaflet-control-layers-base label > span {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+        }
+        .leaflet-control-layers-selector {
+            width: 14px !important;
+            height: 14px !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: none !important;
+            border-radius: 50% !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            flex-shrink: 0;
+            accent-color: #0C2340;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-bg-primary text-text-primary min-h-screen flex flex-col font-body">
+    <!-- Navigation Header -->
+    {% include 'partials/navbar.html' %}
+
+    <!-- Alert Messages -->
+    {% if messages %}
+    <div class="max-w-7xl mx-auto w-full px-6 mt-4" aria-live="polite">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} p-3 text-xs font-bold rounded-sm border bg-info-bg text-info-custom border-info-custom/20 flex items-center justify-between" id="alert-{{ forloop.counter }}" role="alert">
+            <span class="alert-text">{{ message }}</span>
+            <button class="alert-close text-sm font-bold cursor-pointer" onclick="this.parentElement.remove()" aria-label="Close Alert">×</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="main-content flex-1 max-w-7xl w-full mx-auto px-6 py-8" id="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    {% include 'partials/footer.html' %}
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

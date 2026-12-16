@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Announcement — BarangayConnect{% endblock %}
+{% block content %}
+<div class="announcement-form">
+    <div class="page-header">
+        <h2>{% if action == 'Create' %}📝 New Announcement{% else %}✏️ Edit Announcement{% endif %}</h2>
+    </div>
+
+    <div class="card">
+        <form method="POST" enctype="multipart/form-data" id="announcement-form">
+            {% csrf_token %}
+            {% for field in form %}
+                {% if field.name == 'is_published' or field.name == 'is_pinned' or field.name == 'is_urgent' %}
+                    {% if field.name == 'is_published' %}
+                    <div class="form-group">
+                        <label>Display Options</label>
+                        <div class="checkbox-group">
+                    {% endif %}
+                    <label><input type="checkbox" name="{{ field.name }}" {% if field.value %}checked{% endif %}> {{ field.label }}</label>
+                    {% if field.name == 'is_urgent' %}
+                        </div>
+                    </div>
+                    {% endif %}
+                {% else %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small class="helptext">{{ field.help_text|safe }}</small>{% endif %}
+                    {% for error in field.errors %}<ul class="errorlist"><li>{{ error }}</li></ul>{% endfor %}
+                </div>
+                {% endif %}
+            {% endfor %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">{{ action }} Announcement</button>
+                <a href="{% url 'announcement_list' %}" class="btn btn-secondary btn-lg">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ fund_short }} Financial Report — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>📊 {{ fund_short }} Financial Report</h2>
+    <p class="subtitle">
+        Statement of income and expenditures{% if fiscal_year %} · Fiscal Year {{ fiscal_year.year }}{% endif %}
+    </p>
+</div>
+
+{% include 'finance/partials/toolbar.html' with base_url=request.path show_fund_switch=True switch_url='finance_report' %}
+
+{% if not fiscal_year %}
+<div class="card">
+    <div class="empty-state">
+        <span class="empty-icon">📅</span>
+        <h3>No fiscal year yet</h3>
+        <p>Create a fiscal year and record entries to generate a financial report.</p>
+        <a href="{% url 'finance_fiscal_years' %}" class="btn btn-primary" style="margin-top: var(--space-4);">Set up a fiscal year</a>
+    </div>
+</div>
+{% else %}
+
+<div class="card-head">
+    <span class="card-hint">{{ fund_label }} · as of {% now "M d, Y" %}</span>
+    <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+        <a href="{% url 'finance_report_csv' fund=fund %}?year={{ fiscal_year.year }}" class="btn btn-sm btn-primary">📥 Export CSV</a>
+        <a href="{% url 'budget_fund' fund=fund %}?year={{ fiscal_year.year }}" class="btn btn-sm btn-secondary">👁️ Public version</a>
+    </div>
+</div>
+
+<!-- Summary -->
+<div class="card" style="margin-bottom: var(--space-6);">
+    <div class="card-head"><h3>Summary</h3></div>
+    <div class="figure-grid">
+        <div class="figure">
+            <span class="figure-value money">₱{{ summary.total_budget|floatformat:2|intcomma }}</span>
+            <span class="figure-label">Approved budget</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value money">₱{{ summary.total_income|floatformat:2|intcomma }}</span>
+            <span class="figure-label">Total income</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value money">₱{{ summary.total_expense|floatformat:2|intcomma }}</span>
+            <span class="figure-label">Total expenditures</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value money{% if summary.is_over_budget %} is-negative{% endif %}">
+                ₱{{ summary.unspent|floatformat:2|intcomma }}
+            </span>
+            <span class="figure-label">Unspent budget</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value money{% if summary.balance < 0 %} is-negative{% endif %}">
+                ₱{{ summary.balance|floatformat:2|intcomma }}
+            </span>
+            <span class="figure-label">Cash balance</span>
+        </div>
+        <div class="figure">
+            <span class="figure-value">{{ summary.utilization }}%</span>
+            <span class="figure-label">Budget utilization</span>
+        </div>
+    </div>
+</div>
+
+<div class="detail-layout" style="grid-template-columns: 1fr;">
+    <!-- Income -->
+    <div class="card">
+        <div class="card-head">
+            <h3>Income by source</h3>
+            <span class="card-hint">Where the {{ fund_short }} fund's money came from</span>
+        </div>
+        {% include 'finance/partials/bar_table.html' with rows=income_rows total=income_total empty_text="No income recorded for this year." %}
+    </div>
+
+    <!-- Expenses -->
+    <div class="card">
+        <div class="card-head">
+            <h3>Expenditures by category</h3>
+            <span class="card-hint">Where it went</span>
+        </div>
+        {% include 'finance/partials/bar_table.html' with rows=expense_rows total=expense_total empty_text="No expenses recorded for this year." %}
+    </div>
+
+    <!-- Budget vs actual -->
+    <div class="card">
+        <div class="card-head">
+            <h3>Budget versus actual</h3>
+            <span class="card-hint">Per approved budget line</span>
+        </div>
+        {% if allocations %}
+        <div style="overflow-x: auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Budget line</th>
+                        <th>Category</th>
+                        <th class="money">Allocated</th>
+                        <th class="money">Spent</th>
+                        <th class="money">Remaining</th>
+                        <th class="money">Used</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for a in allocations %}
+                    <tr>
+                        <td><strong>{{ a.title }}</strong></td>
+                        <td>{{ a.get_category_display }}</td>
+                        <td class="money">₱{{ a.allocated_amount|floatformat:2|intcomma }}</td>
+                        <td class="money">₱{{ a.spent|floatformat:2|intcomma }}</td>
+                        <td class="money{% if a.remaining < 0 %} money-negative{% endif %}">₱{{ a.remaining|floatformat:2|intcomma }}</td>
+                        <td class="money">{{ a.utilization }}%</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="2" style="text-align: right; font-weight: 800;">Total</td>
+                        <td class="money" style="font-weight: 800;">₱{{ summary.total_budget|floatformat:2|intcomma }}</td>
+                        <td class="money" style="font-weight: 800;">₱{{ summary.total_expense|floatformat:2|intcomma }}</td>
+                        <td class="money" style="font-weight: 800;">₱{{ summary.unspent|floatformat:2|intcomma }}</td>
+                        <td class="money" style="font-weight: 800;">{{ summary.utilization }}%</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <p style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">No budget lines for this year.</p>
+        {% endif %}
+    </div>
+
+    <!-- Project spending -->
+    <div class="card">
+        <div class="card-head">
+            <h3>Project budget monitoring</h3>
+            <span class="card-hint">Allocated, spent and status per project</span>
+        </div>
+        {% if projects %}
+        <div style="overflow-x: auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Project</th>
+                        <th>Status</th>
+                        <th class="money">Budget</th>
+                        <th class="money">Spent</th>
+                        <th class="money">Remaining</th>
+                        <th class="money">Progress</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for p in projects %}
+                    <tr>
+                        <td><code>{{ p.reference_code }}</code></td>
+                        <td><a href="{% url 'finance_project_detail' pk=p.pk %}">{{ p.title|truncatechars:40 }}</a></td>
+                        <td><span class="badge badge-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                        <td class="money">₱{{ p.allocated_amount|floatformat:2|intcomma }}</td>
+                        <td class="money">₱{{ p.spent|floatformat:2|intcomma }}</td>
+                        <td class="money{% if p.remaining < 0 %} money-negative{% endif %}">₱{{ p.remaining|floatformat:2|intcomma }}</td>
+                        <td class="money">{{ p.progress_percent }}%</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">No projects for this year.</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

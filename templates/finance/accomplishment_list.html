@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}{{ fund_short }} Accomplishment Reports — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>📝 {{ fund_short }} Accomplishment Reports</h2>
+    <p class="subtitle">
+        {{ fund_label }}{% if fiscal_year %} · Fiscal Year {{ fiscal_year.year }}{% endif %}
+    </p>
+</div>
+
+{% include 'finance/partials/toolbar.html' with base_url=request.path show_fund_switch=True switch_url='finance_accomplishment_list' %}
+
+<div class="card-head">
+    <span class="card-hint">What was accomplished, per period or per project</span>
+    <a href="{% url 'finance_accomplishment_create' fund=fund %}" class="btn btn-primary">+ Add report</a>
+</div>
+
+{% if reports %}
+<div style="overflow-x: auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Report</th>
+                <th>Period covered</th>
+                <th>Project</th>
+                <th>Attachment</th>
+                <th>Submitted by</th>
+                <th>Public</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for r in reports %}
+            <tr>
+                <td>
+                    <strong>{{ r.title }}</strong>
+                    <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">
+                        {{ r.narrative|truncatechars:80 }}
+                    </div>
+                </td>
+                <td>{{ r.period_covered }}</td>
+                <td>
+                    {% if r.project %}
+                    <a href="{% url 'finance_project_detail' pk=r.project.pk %}">{{ r.project.reference_code }}</a>
+                    {% else %}<span style="color: var(--text-muted);">Fund-wide</span>{% endif %}
+                </td>
+                <td>
+                    {% if r.file %}
+                    <a href="{{ r.file.url }}" target="_blank" rel="noopener">📥 Download</a>
+                    {% else %}<span style="color: var(--text-muted);">—</span>{% endif %}
+                </td>
+                <td>{{ r.submitted_by.get_full_name|default:"—" }}</td>
+                <td>
+                    {% if r.is_public %}
+                    <span class="badge badge-completed">✓ Public</span>
+                    {% else %}
+                    <span class="badge badge-draft">Internal</span>
+                    {% endif %}
+                </td>
+                <td style="white-space: nowrap;">
+                    <a href="{% url 'finance_accomplishment_edit' pk=r.pk %}" class="btn btn-sm btn-secondary">Edit</a>
+                    <a href="{% url 'finance_accomplishment_delete' pk=r.pk %}" class="btn btn-sm btn-danger">Delete</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <span class="empty-icon">📝</span>
+        <h3>No accomplishment reports</h3>
+        <p>
+            {% if fiscal_year %}
+            File a report for the period or for a specific project, then publish it so residents can read it.
+            {% else %}
+            Create a fiscal year first, then file accomplishment reports.
+            {% endif %}
+        </p>
+        {% if fiscal_year %}
+        <a href="{% url 'finance_accomplishment_create' fund=fund %}" class="btn btn-primary" style="margin-top: var(--space-4);">
+            Add a report
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ fund_short }} Finances — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>{% if is_sk %}🧑‍🎓 SK Financial Module{% else %}💰 Barangay Financial Module{% endif %}</h2>
+    <p class="subtitle">
+        {{ fund_label }}{% if fiscal_year %} · Fiscal Year {{ fiscal_year.year }}{% endif %}
+    </p>
+</div>
+
+{% include 'finance/partials/toolbar.html' with base_url=request.path show_fund_switch=True switch_url='finance_dashboard' %}
+
+{% if not fiscal_year %}
+<div class="card">
+    <div class="empty-state">
+        <span class="empty-icon">📅</span>
+        <h3>No fiscal year yet</h3>
+        <p>Budgets, income, expenses and projects are all filed under a fiscal year. Create one to begin.</p>
+        <a href="{% url 'finance_fiscal_years' %}" class="btn btn-primary" style="margin-top: var(--space-4);">
+            Set up a fiscal year
+        </a>
+    </div>
+</div>
+{% else %}
+
+<!-- Headline figures -->
+<div class="stats-grid">
+    <div class="stat-card total">
+        <span class="stat-number money">₱{{ summary.total_budget|floatformat:0|intcomma }}</span>
+        <span class="stat-label">Approved budget</span>
+    </div>
+    <div class="stat-card resolved">
+        <span class="stat-number money">₱{{ summary.total_income|floatformat:0|intcomma }}</span>
+        <span class="stat-label">Total income</span>
+    </div>
+    <div class="stat-card pending">
+        <span class="stat-number money">₱{{ summary.total_expense|floatformat:0|intcomma }}</span>
+        <span class="stat-label">Total expenditures</span>
+    </div>
+    <div class="stat-card {% if summary.is_over_budget %}rejected{% else %}monthly{% endif %}">
+        <span class="stat-number money{% if summary.is_over_budget %} money-negative{% endif %}">
+            ₱{{ summary.unspent|floatformat:0|intcomma }}
+        </span>
+        <span class="stat-label">Unspent budget</span>
+    </div>
+    <div class="stat-card in-progress">
+        <span class="stat-number">{{ summary.project_count }}</span>
+        <span class="stat-label">Projects · {{ summary.ongoing_count }} ongoing</span>
+    </div>
+</div>
+
+<!-- Overall budget utilization -->
+<div class="card" style="margin-bottom: var(--space-6);">
+    <div class="card-head">
+        <h3>Budget utilization — FY {{ fiscal_year.year }}</h3>
+        <span class="card-hint">Expenditures against the approved budget</span>
+    </div>
+    {% include 'finance/partials/meter.html' with width=summary.meter_width pct=summary.utilization state=summary_state spent=summary.total_expense allocated=summary.total_budget over=summary.is_over_budget %}
+</div>
+
+<div class="detail-layout">
+    <!-- Left: breakdowns and recent entries -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-6);">
+
+        <div class="card">
+            <div class="card-head">
+                <h3>Where the money went</h3>
+                <a href="{% url 'finance_report' fund=fund %}?year={{ fiscal_year.year }}" class="btn btn-sm btn-secondary">
+                    Full report
+                </a>
+            </div>
+            {% include 'finance/partials/bar_table.html' with rows=expense_rows total=expense_total empty_text="No expenses recorded for this year yet." %}
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <h3>Where the money came from</h3>
+                <span class="card-hint">Income by source</span>
+            </div>
+            {% include 'finance/partials/bar_table.html' with rows=income_rows total=income_total empty_text="No income recorded for this year yet." %}
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <h3>Budget lines</h3>
+                <a href="{% url 'finance_budget_list' fund=fund %}?year={{ fiscal_year.year }}" class="btn btn-sm btn-secondary">
+                    Manage budget
+                </a>
+            </div>
+            {% if allocations %}
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Budget line</th>
+                            <th>Category</th>
+                            <th class="money">Allocated</th>
+                            <th class="money">Spent</th>
+                            <th style="min-width: 160px;">Utilization</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for a in allocations %}
+                        <tr>
+                            <td><strong>{{ a.title }}</strong></td>
+                            <td>{{ a.get_category_display }}</td>
+                            <td class="money">₱{{ a.allocated_amount|floatformat:2|intcomma }}</td>
+                            <td class="money">₱{{ a.spent|floatformat:2|intcomma }}</td>
+                            <td>
+                                {% include 'finance/partials/meter.html' with width=a.meter_width pct=a.utilization state=a.utilization_state spent=a.spent allocated=a.allocated_amount over=a.is_over_budget %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <span class="empty-icon">🧾</span>
+                <h3>No budget lines yet</h3>
+                <p>Add the approved budget for FY {{ fiscal_year.year }} to start monitoring utilization.</p>
+                <a href="{% url 'finance_budget_create' fund=fund %}" class="btn btn-primary" style="margin-top: var(--space-4);">
+                    Add a budget line
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <h3>Recent entries</h3>
+                <a href="{% url 'finance_transaction_list' fund=fund %}?year={{ fiscal_year.year }}" class="btn btn-sm btn-secondary">
+                    All entries
+                </a>
+            </div>
+            {% if recent_transactions %}
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Particulars</th>
+                            <th>Charged to</th>
+                            <th class="money">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for t in recent_transactions %}
+                        <tr>
+                            <td>{{ t.date|date:"M d, Y" }}</td>
+                            <td>
+                                <span class="badge badge-{{ t.txn_type }}">
+                                    {% if t.txn_type == 'income' %}▲ Income{% else %}▼ Expense{% endif %}
+                                </span>
+                            </td>
+                            <td>{{ t.particulars|truncatechars:48 }}</td>
+                            <td>
+                                {% if t.project %}{{ t.project.reference_code }}
+                                {% elif t.allocation %}{{ t.allocation.title|truncatechars:28 }}
+                                {% else %}<span style="color: var(--text-muted);">—</span>{% endif %}
+                            </td>
+                            <td class="money">₱{{ t.amount|floatformat:2|intcomma }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <span class="empty-icon">📄</span>
+                <h3>No income or expenses recorded</h3>
+                <p>Record receipts and disbursements to build the financial report.</p>
+                <a href="{% url 'finance_transaction_create' fund=fund %}" class="btn btn-primary" style="margin-top: var(--space-4);">
+                    Record an entry
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right: actions and project monitoring -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-6);">
+        <div class="card">
+            <div class="card-head"><h3>Manage</h3></div>
+            <div style="display: flex; flex-direction: column; gap: var(--space-2);">
+                <a href="{% url 'finance_budget_create' fund=fund %}" class="btn btn-secondary">🧾 Add budget line</a>
+                <a href="{% url 'finance_transaction_create' fund=fund %}" class="btn btn-secondary">💵 Record income / expense</a>
+                <a href="{% url 'finance_project_create' fund=fund %}" class="btn btn-secondary">🏗️ Create project</a>
+                <a href="{% url 'finance_accomplishment_create' fund=fund %}" class="btn btn-secondary">📝 Add accomplishment report</a>
+                <a href="{% url 'finance_report' fund=fund %}?year={{ fiscal_year.year }}" class="btn btn-secondary">📊 Financial report</a>
+                <a href="{% url 'finance_report_csv' fund=fund %}?year={{ fiscal_year.year }}" class="btn btn-secondary">📥 Export CSV</a>
+                <a href="{% url 'budget_fund' fund=fund %}?year={{ fiscal_year.year }}" class="btn btn-secondary">👁️ View public page</a>
+                <a href="{% url 'finance_fiscal_years' %}" class="btn btn-secondary">📅 Fiscal years</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <h3>Project monitoring</h3>
+                <a href="{% url 'finance_project_list' fund=fund %}?year={{ fiscal_year.year }}" class="btn btn-sm btn-secondary">All</a>
+            </div>
+            {% if active_projects %}
+            <div style="display: flex; flex-direction: column; gap: var(--space-5);">
+                {% for p in active_projects %}
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-1);">
+                        <a href="{% url 'finance_project_detail' pk=p.pk %}" style="font-weight: 700; font-size: 0.85rem;">
+                            {{ p.title|truncatechars:34 }}
+                        </a>
+                        <span class="badge badge-{{ p.status }}" style="font-size: 0.65rem;">{{ p.get_status_display }}</span>
+                    </div>
+                    {% include 'finance/partials/meter.html' with width=p.meter_width pct=p.utilization state=p.utilization_state spent=p.spent allocated=p.allocated_amount over=p.is_over_budget %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">
+                No projects recorded for FY {{ fiscal_year.year }}.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

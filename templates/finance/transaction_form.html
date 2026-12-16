@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Entry — {{ fund_short }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>💵 {{ action }} {{ fund_short }} Entry</h2>
+    <p class="subtitle">{{ fund_label }} · income received or expense disbursed</p>
+</div>
+
+<div class="card" style="max-width: 760px;">
+    <p style="font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; margin-bottom: var(--space-5); padding: var(--space-3); background: var(--bg-secondary); border-radius: var(--radius-sm);">
+        Choose <strong>Income</strong> and fill in the source, <em>or</em> choose <strong>Expense</strong>
+        and charge it to a budget line and/or a project. Charging expenses is what makes budget
+        utilization and per-project spending visible.
+    </p>
+    <form method="POST" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% include 'finance/partials/form_fields.html' %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">{{ action }} entry</button>
+            <a href="{% url 'finance_transaction_list' fund=fund %}" class="btn btn-secondary btn-lg">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

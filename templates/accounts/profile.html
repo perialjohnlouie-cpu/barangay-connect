@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Official Profile — Barangay System{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto my-12 border border-border-custom bg-white p-8 rounded-md shadow-sm">
+    <div class="flex items-center gap-2 border-b border-border-custom pb-4 mb-6">
+        <span class="w-2.5 h-6 bg-primary rounded-sm"></span>
+        <h1 class="font-heading font-black text-2xl text-primary tracking-wide">
+            My Account Settings
+        </h1>
+    </div>
+
+    {% if messages %}
+        <div class="mb-4">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} p-3 text-xs font-bold rounded-sm border bg-success-bg text-success-custom border-success-custom/20">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="POST" class="flex flex-col gap-6 text-left">
+        {% csrf_token %}
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="first_name" class="text-xs font-bold text-text-secondary">First Name</label>
+                <input type="text" id="first_name" name="first_name" value="{{ user.first_name }}" class="px-4 py-2 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary" required>
+            </div>
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="last_name" class="text-xs font-bold text-text-secondary">Last Name</label>
+                <input type="text" id="last_name" name="last_name" value="{{ user.last_name }}" class="px-4 py-2 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary" required>
+            </div>
+        </div>
+
+        <div class="form-group flex flex-col gap-1.5">
+            <label for="position" class="text-xs font-bold text-text-secondary">Position</label>
+            <input type="text" id="position" name="position" value="{{ user.position }}" placeholder="e.g. Kagawad, Secretary" class="px-4 py-2 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary">
+        </div>
+
+        <div class="flex items-center justify-between border-t border-border-light pt-6 mt-4">
+            <a href="{% url 'official_dashboard' %}" class="text-xs font-bold text-text-secondary hover:text-primary transition-colors">
+                ← Back to Dashboard
+            </a>
+            <button type="submit" class="px-6 py-2.5 bg-primary text-white text-sm font-bold border border-primary-dark rounded-sm hover:bg-primary-light hover:shadow-md transition-all flex items-center justify-center min-h-[44px] cursor-pointer">
+                Save Profile Settings
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% load humanize %}
+{% comment %}
+Magnitude comparison in one hue — bars sized against the largest row, each
+directly labelled with its peso amount and share of the total. The rows are
+themselves the table view, so no value is available only as a bar.
+
+Params: rows (label/amount/share/width), total, empty_text
+{% endcomment %}
+{% if rows %}
+<div class="bar-table">
+    {% for row in rows %}
+    <div class="bar-row">
+        <span class="bar-row-label">{{ row.label }}</span>
+        <span class="bar-row-track">
+            <span class="bar-row-mark" style="width: {{ row.width }}%"
+                  title="{{ row.label }}: ₱{{ row.amount|floatformat:2|intcomma }}"></span>
+        </span>
+        <span class="bar-row-value money">
+            ₱{{ row.amount|floatformat:2|intcomma }}
+            <span class="bar-row-share">{{ row.share }}% of total</span>
+        </span>
+    </div>
+    {% endfor %}
+</div>
+<div class="card-head" style="margin-top: var(--space-4); margin-bottom: 0; border-bottom: 0; border-top: 1px solid var(--border-light); padding-top: var(--space-3);">
+    <span class="card-hint">Total</span>
+    <strong class="money">₱{{ total|floatformat:2|intcomma }}</strong>
+</div>
+{% else %}
+<p style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600; padding: var(--space-4) 0;">
+    {{ empty_text|default:"Nothing recorded yet." }}
+</p>
+{% endif %}

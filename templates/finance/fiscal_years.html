@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Fiscal Years — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>📅 Fiscal Years</h2>
+    <p class="subtitle">Budgets, income, expenses and projects are all filed under a fiscal year</p>
+</div>
+
+<div class="detail-layout">
+    <div class="card">
+        <div class="card-head">
+            <h3>Existing years</h3>
+            <span class="card-hint">The active year is the default shown across the finance and SK pages</span>
+        </div>
+        {% if years %}
+        <div style="overflow-x: auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                        <th>Barangay</th>
+                        <th>SK</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for y in years %}
+                    <tr>
+                        <td><strong>{{ y.year }}</strong></td>
+                        <td>
+                            {% if y.is_active %}
+                            <span class="badge badge-completed">✓ Active</span>
+                            {% else %}
+                            <span class="badge badge-draft">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ y.notes|default:"—"|truncatechars:50 }}</td>
+                        <td><a href="{% url 'finance_dashboard' fund='barangay' %}?year={{ y.year }}" class="btn btn-sm btn-secondary">Open</a></td>
+                        <td><a href="{% url 'finance_dashboard' fund='sk' %}?year={{ y.year }}" class="btn btn-sm btn-secondary">Open</a></td>
+                        <td>
+                            {% if not y.is_active %}
+                            <form method="POST" action="{% url 'finance_fiscal_year_activate' pk=y.pk %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-primary">Make active</button>
+                            </form>
+                            {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.8rem;">Current default</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📅</span>
+            <h3>No fiscal years yet</h3>
+            <p>Add the first one using the form beside this panel.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h3>Add a fiscal year</h3></div>
+        <form method="POST" novalidate>
+            {% csrf_token %}
+            {% include 'finance/partials/form_fields.html' %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Add year</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

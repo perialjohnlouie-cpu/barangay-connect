@@ -1,0 +1,27 @@
+{% comment %}
+Fund + fiscal-year switcher. One row above the content, per the interaction
+rules for filters. `base_url` is the page to reload when the year changes.
+{% endcomment %}
+<div class="fund-toolbar">
+    <label for="year-picker">Fiscal year</label>
+    <form method="get" action="{{ base_url }}">
+        <select name="year" id="year-picker" onchange="this.form.submit()">
+            {% for fy in fiscal_years %}
+            <option value="{{ fy.year }}" {% if fiscal_year and fy.pk == fiscal_year.pk %}selected{% endif %}>
+                {{ fy.year }}{% if fy.is_active %} (current){% endif %}
+            </option>
+            {% empty %}
+            <option value="">No fiscal years yet</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-secondary">Go</button></noscript>
+    </form>
+
+    {% if show_fund_switch %}
+    <div class="toolbar-spacer">
+        <a href="{% url switch_url fund=other_fund %}" class="btn btn-sm btn-secondary">
+            Switch to {{ other_fund_short }} fund →
+        </a>
+    </div>
+    {% endif %}
+</div>

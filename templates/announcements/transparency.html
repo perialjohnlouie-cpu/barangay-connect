@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block title %}Transparency Board — BarangayConnect{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2>📋 Transparency Board</h2>
+    <p class="subtitle">Public information, ordinances, and barangay projects</p>
+</div>
+
+<div class="transparency-section">
+    <h3>💰 Budget, Expenditures &amp; Projects</h3>
+    <ul class="transparency-list">
+        <li>
+            <a href="{% url 'budget_transparency' %}">
+                <span>Where the barangay and SK budget goes — live figures</span>
+                <span class="date">Open →</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'budget_fund' fund='barangay' %}">
+                <span>Barangay General Fund — budget allocation and itemised expenses</span>
+                <span class="date">Open →</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'budget_projects' fund='barangay' %}">
+                <span>Barangay projects and their status</span>
+                <span class="date">Open →</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'budget_fund' fund='sk' %}">
+                <span>SK Fund — budget allocation and itemised expenses</span>
+                <span class="date">Open →</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'budget_projects' fund='sk' %}">
+                <span>SK projects, activities and accomplishment reports</span>
+                <span class="date">Open →</span>
+            </a>
+        </li>
+    </ul>
+</div>
+
+<div class="transparency-section">
+    <h3>📜 Ordinances</h3>
+    {% if ordinances %}
+    <ul class="transparency-list">
+        {% for ann in ordinances %}
+        <li>
+            <a href="{% url 'announcement_detail' ann.slug %}">
+                <span>{{ ann.title }}</span>
+                <span class="date">{{ ann.published_at|date:"M d, Y" }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color:var(--text-muted); padding: var(--space-4);">No ordinances published yet.</p>
+    {% endif %}
+</div>
+
+<div class="transparency-section">
+    <h3>🏗️ Barangay Projects</h3>
+    {% if projects %}
+    <ul class="transparency-list">
+        {% for ann in projects %}
+        <li>
+            <a href="{% url 'announcement_detail' ann.slug %}">
+                <span>{{ ann.title }}</span>
+                <span class="date">{{ ann.published_at|date:"M d, Y" }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color:var(--text-muted); padding: var(--space-4);">No projects posted yet.</p>
+    {% endif %}
+</div>
+
+<div class="transparency-section">
+    <h3>📌 Public Notices</h3>
+    {% if notices %}
+    <ul class="transparency-list">
+        {% for ann in notices %}
+        <li>
+            <a href="{% url 'announcement_detail' ann.slug %}">
+                <span>{{ ann.title }}</span>
+                <span class="date">{{ ann.published_at|date:"M d, Y" }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color:var(--text-muted); padding: var(--space-4);">No notices published yet.</p>
+    {% endif %}
+</div>
+
+<div class="transparency-section">
+    <h3>🏀 Events &amp; Activities</h3>
+    {% if events %}
+    <ul class="transparency-list">
+        {% for ann in events %}
+        <li>
+            <a href="{% url 'announcement_detail' ann.slug %}">
+                <span>{{ ann.title }}</span>
+                <span class="date">{{ ann.published_at|date:"M d, Y" }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color:var(--text-muted); padding: var(--space-4);">No events posted yet.</p>
+    {% endif %}
+</div>
+
+<div class="transparency-section">
+    <h3>📁 Public Records & Document Archives</h3>
+    {% if public_records %}
+    <ul class="transparency-list">
+        {% for r in public_records %}
+        <li>
+            <div style="display:flex; justify-content:space-between; align-items:center; width:100%; flex-wrap:wrap; gap: var(--space-2);">
+                <div>
+                    <span style="font-weight:700; color:var(--primary);">{{ r.title }}</span>
+                    <span class="badge" style="font-size:0.7rem; margin-left:var(--space-2); vertical-align:middle; background:var(--bg-secondary); color:var(--primary); border-color:var(--border);">{{ r.get_record_type_display }}</span>
+                    {% if r.description %}<p style="font-size:0.85rem; color:var(--text-secondary); margin-top:2px;">{{ r.description }}</p>{% endif %}
+                </div>
+                <div style="display:flex; align-items:center; gap:var(--space-4); margin-left:auto;">
+                    <span class="date" style="margin-left:0;">Year: {{ r.year }}</span>
+                    {% if r.file %}
+                    <a href="{{ r.file.url }}" class="btn btn-sm btn-secondary" target="_blank" style="min-height: 36px; padding: var(--space-1) var(--space-3);">📥 Download</a>
+                    {% elif r.file_url %}
+                    <a href="{{ r.file_url }}" class="btn btn-sm btn-secondary" target="_blank" style="min-height: 36px; padding: var(--space-1) var(--space-3);">📥 Download</a>
+                    {% endif %}
+                </div>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color:var(--text-muted); padding: var(--space-4);">No public records or financial documents uploaded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

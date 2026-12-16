@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+{% block title %}Submit a Complaint — Barangay Connect{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+    #map { width: 100%; height: 380px; border-radius: 6px; border: 1px solid var(--border-custom, #D1DCE8); margin-top: 8px; }
+    .location-info { margin-top: 6px; font-size: 0.85em; font-weight: 600; color: var(--text-secondary, #404E67); }
+    #image-preview { display:none; margin-top:10px; }
+    #image-preview img { max-width: 250px; border-radius: 4px; border: 1px solid #ddd; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-page max-w-4xl mx-auto my-8 border border-border-custom bg-white p-6 sm:p-8 rounded-md shadow-sm">
+    <div class="flex items-center gap-2 border-b border-border-custom pb-4 mb-6">
+        <span class="w-2.5 h-6 bg-primary rounded-sm"></span>
+        <h1 class="font-heading font-black text-2xl text-primary tracking-wide">
+            File a Community Concern
+        </h1>
+    </div>
+    <p class="text-sm text-text-secondary mb-6 leading-relaxed">
+        No resident registration required. Fill in your details below and specify the concern. Our barangay desk will review and update your concern's status.
+    </p>
+
+    <form method="POST" enctype="multipart/form-data" novalidate class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
+        {% csrf_token %}
+
+        {% if form.errors %}
+        <div class="alert alert-danger md:col-span-2 p-3 bg-danger-bg text-danger-custom text-xs font-bold border border-danger-custom/20 rounded-sm">
+            ⚠️ Please fix the errors below and resubmit.
+        </div>
+        {% endif %}
+
+        <!-- Left Side: Submit Parameters -->
+        <div class="flex flex-col gap-4">
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.submitter_name.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Full name <span class="text-secondary font-bold">*</span></label>
+                {{ form.submitter_name }}
+                {% if form.submitter_name.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.submitter_name.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.submitter_contact.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Email address <span class="text-secondary font-bold">*</span></label>
+                {{ form.submitter_contact }}
+                <small class="text-[10px] text-text-muted font-semibold mt-1">We'll email your tracking code here, plus status updates and clarifications.</small>
+                {% if form.submitter_contact.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.submitter_contact.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.category.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Category</label>
+                {{ form.category }}
+                {% if form.category.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.category.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.title.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Brief Title <span class="text-secondary font-bold">*</span></label>
+                {{ form.title }}
+                {% if form.title.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.title.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="{{ form.description.id_for_label }}" class="text-xs font-bold text-text-secondary uppercase">Description <span class="text-secondary font-bold">*</span></label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.description.errors.0 }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Side: Map & File Attachments -->
+        <div class="flex flex-col gap-4">
+            <!-- Image upload -->
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="imageInput" class="text-xs font-bold text-text-secondary uppercase">Attach a photo <span class="text-secondary font-bold">*</span></label>
+                <input type="file" name="image" accept="image/*" id="imageInput" required class="text-xs text-text-secondary file:mr-4 file:py-2 file:px-4 file:rounded-sm file:border file:border-border-custom file:text-xs file:font-bold file:bg-bg-primary file:text-text-primary hover:file:bg-bg-secondary file:cursor-pointer">
+                <small class="text-[10px] text-text-muted font-semibold mt-1">Max size: 5MB · JPEG, PNG, or WebP formats only.</small>
+                <div id="image-preview" class="relative">
+                    <img id="preview-img" src="" alt="Preview">
+                </div>
+                {% if form.image.errors %}
+                <span class="text-xs text-danger-custom font-bold mt-1">{{ form.image.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Map location picker -->
+            <div class="form-group flex flex-col gap-1.5">
+                <label for="address-search" class="text-xs font-bold text-text-secondary uppercase">Search address (optional)</label>
+                <div class="relative">
+                    <input type="text" id="address-search" autocomplete="off" placeholder="Type an address, then pick a suggestion or press Enter"
+                        class="w-full px-4 py-2 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary placeholder:text-text-muted">
+                    <ul id="address-suggestions" class="hidden absolute z-[1000] left-0 right-0 mt-1 bg-white border border-border-custom rounded-sm shadow-md max-h-56 overflow-y-auto text-left"></ul>
+                </div>
+                <small class="text-[10px] text-text-muted font-semibold">Searching moves the pin automatically. You can still click the map to fine-tune.</small>
+
+                <span class="text-xs font-bold text-text-secondary uppercase mt-2">Pin location on map (optional)</span>
+                <div id="map"></div>
+                <p class="location-info bg-bg-secondary p-2.5 rounded-sm border border-border-light leading-snug" id="location-info">
+                    📍 Click on the map to mark the exact location of the issue.
+                </p>
+            </div>
+        </div>
+
+        <!-- Hidden location fields -->
+        {{ form.latitude }}
+        {{ form.longitude }}
+        {{ form.location_address }}
+
+        <div class="md:col-span-2 border-t border-border-light pt-6 mt-4 flex items-center justify-between">
+            <a href="{% url 'home' %}" class="text-xs font-bold text-text-secondary hover:text-primary transition-colors">
+                ← Return to bulletins
+            </a>
+            <button type="submit" class="px-6 py-2.5 bg-secondary text-white text-sm font-bold border border-secondary-dark rounded-sm hover:bg-secondary-light hover:shadow-md transition-all flex items-center justify-center min-h-[44px] cursor-pointer">
+                Submit Complaint Report
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Ensure form inputs have tailwind CSS classes
+    document.addEventListener("DOMContentLoaded", function() {
+        const inputs = ['#id_submitter_name', '#id_submitter_contact', '#id_title'];
+        inputs.forEach(id => {
+            const el = document.querySelector(id);
+            if (el) el.className = "px-4 py-2 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary placeholder:text-text-muted";
+        });
+        const select = document.querySelector('#id_category');
+        if (select) select.className = "px-3 py-1.5 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary";
+        const textarea = document.querySelector('#id_description');
+        if (textarea) textarea.className = "px-4 py-2 border border-border-custom bg-white text-sm font-semibold rounded-sm focus:outline-none focus:border-primary text-text-primary placeholder:text-text-muted leading-relaxed";
+    });
+
+    // Image preview
+    document.getElementById('imageInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+            document.getElementById('preview-img').src = ev.target.result;
+            document.getElementById('image-preview').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    });
+
+    function setHidden(lat, lng) {
+        document.querySelector('[name="latitude"]').value  = lat.toFixed(6);
+        document.querySelector('[name="longitude"]').value = lng.toFixed(6);
+    }
+
+    // Address search with autocomplete (Nominatim — used in OpenStreetMap mode)
+    document.addEventListener("DOMContentLoaded", function() {
+        const input = document.getElementById('address-search');
+        const list  = document.getElementById('address-suggestions');
+        if (!input || !list) return;
+
+        let items = [];
+        let timer = null;
+
+        function hide() { list.classList.add('hidden'); list.innerHTML = ''; }
+
+        function choose(r) {
+            input.value = r.display_name;
+            hide();
+            if (window.applyPickedAddress) {
+                window.applyPickedAddress(parseFloat(r.lat), parseFloat(r.lon), r.display_name);
+            }
+        }
+
+        function render(results) {
+            items = results;
+            if (!results.length) { hide(); return; }
+            list.innerHTML = '';
+            results.forEach(r => {
+                const li = document.createElement('li');
+                li.textContent = r.display_name;
+                li.className = 'px-3 py-2 text-xs font-semibold text-text-primary hover:bg-bg-secondary cursor-pointer border-b border-border-light last:border-0';
+                li.addEventListener('mousedown', e => { e.preventDefault(); choose(r); });
+                list.appendChild(li);
+            });
+            list.classList.remove('hidden');
+        }
+
+        async function search(q) {
+            try {
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=ph&q=${encodeURIComponent(q)}`
+                );
+                render(await res.json());
+            } catch { hide(); }
+        }
+
+        input.addEventListener('input', function() {
+            const q = input.value.trim();
+            clearTimeout(timer);
+            if (q.length < 3) { hide(); return; }
+            timer = setTimeout(() => search(q), 400);
+        });
+
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); if (items.length) choose(items[0]); }
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!list.contains(e.target) && e.target !== input) hide();
+        });
+    });
+</script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Satellite (Hybrid) + Street map location picker
+    const map = L.map('map').setView([14.5995, 120.9842], 15);
+    const satelliteLayer = L.layerGroup([
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+        }),
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19
+        }),
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19
+        })
+    ]).addTo(map);
+    const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 19
+    });
+    L.control.layers({ 'Satellite': satelliteLayer, 'Street': streetLayer }, null, { position: 'topright' }).addTo(map);
+    setTimeout(() => map.invalidateSize(), 200);
+
+    let marker = null;
+
+    function setLocation(lat, lng) {
+        if (marker) map.removeLayer(marker);
+        marker = L.marker([lat, lng]).addTo(map);
+        setHidden(lat, lng);
+        reverseGeocode(lat, lng);
+    }
+
+    // Move pin to a searched address (uses the address label directly, no reverse lookup)
+    window.applyPickedAddress = function(lat, lng, label) {
+        if (marker) map.removeLayer(marker);
+        marker = L.marker([lat, lng]).addTo(map);
+        map.setView([lat, lng], 17);
+        setHidden(lat, lng);
+        document.querySelector('[name="location_address"]').value = label;
+        document.getElementById('location-info').textContent = `📍 Pinned: ${label}`;
+    };
+
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+            map.setView([pos.coords.latitude, pos.coords.longitude], 17);
+            setLocation(pos.coords.latitude, pos.coords.longitude);
+        }, err => console.warn("Geolocation failed: ", err.message));
+    }
+
+    map.on('click', e => setLocation(e.latlng.lat, e.latlng.lng));
+
+    async function reverseGeocode(lat, lng) {
+        try {
+            const res  = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+            const data = await res.json();
+            const addr = data.display_name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+            document.querySelector('[name="location_address"]').value = addr;
+            const search = document.getElementById('address-search');
+            if (search) search.value = addr;   // auto-fill the visible search box (still editable)
+            document.getElementById('location-info').textContent = `📍 Pinned: ${addr}`;
+        } catch {
+            document.getElementById('location-info').textContent = `📍 Pinned: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        }
+    }
+</script>
+{% endblock %}

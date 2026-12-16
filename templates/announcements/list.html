@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}Announcements — Barangay Connect{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Page Header & Category Filters -->
+    <div class="bg-white border border-border-custom rounded-md shadow-sm p-6 mb-6">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-border-light pb-4">
+            <div>
+                <div class="flex items-center gap-2.5 mb-1">
+                    <span class="w-2 h-6 bg-primary rounded-sm"></span>
+                    <h1 class="font-heading font-black text-2xl sm:text-3xl text-primary tracking-tight m-0">
+                        Barangay Announcements
+                    </h1>
+                </div>
+                <p class="text-sm text-text-secondary m-0">
+                    Official advisories, ordinances, community projects, and public notices.
+                </p>
+            </div>
+            {% if not user.is_authenticated %}
+            <a href="{% url 'submit_complaint' %}"
+               class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-secondary text-white text-xs font-bold rounded-sm hover:bg-secondary-light transition-colors whitespace-nowrap self-start md:self-auto">
+                + File a Community Concern
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex flex-wrap items-center gap-2 pt-4">
+            <a href="?"
+               class="px-3.5 py-1.5 rounded-sm text-xs font-bold border transition-colors {% if not active_type %}bg-primary text-white border-primary{% else %}bg-bg-primary text-text-secondary border-border-custom hover:border-primary hover:text-primary{% endif %}">
+                All
+            </a>
+            {% for value, label in type_choices %}
+            <a href="?type={{ value }}"
+               class="px-3.5 py-1.5 rounded-sm text-xs font-bold border transition-colors {% if active_type == value %}bg-primary text-white border-primary{% else %}bg-bg-primary text-text-secondary border-border-custom hover:border-primary hover:text-primary{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if page_obj.object_list %}
+        <!-- Pinned & Urgent Announcements -->
+        {% with has_featured=False %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+            {% for ann in page_obj %}
+            {% if ann.is_pinned or ann.is_urgent %}
+            <article class="bg-white rounded-md shadow-sm border {% if ann.is_urgent %}border-secondary border-l-4{% else %}border-border-custom border-l-4 border-l-accent{% endif %} overflow-hidden flex flex-col hover:shadow-md transition-shadow">
+                {% if ann.cover_image %}
+                <img src="{{ ann.cover_image.url }}" alt="{{ ann.title }}" class="w-full h-44 object-cover border-b border-border-light">
+                {% elif ann.cover_image_url %}
+                <img src="{{ ann.cover_image_url }}" alt="{{ ann.title }}" class="w-full h-44 object-cover border-b border-border-light">
+                {% endif %}
+                <div class="p-5 flex-1 flex flex-col">
+                    <!-- Inline Badges -->
+                    <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                        {% if ann.is_urgent %}
+                        <span class="px-2 py-0.5 rounded-sm text-[11px] font-extrabold uppercase tracking-wider bg-red-100 text-red-800 border border-red-200">
+                            Urgent
+                        </span>
+                        {% elif ann.is_pinned %}
+                        <span class="px-2 py-0.5 rounded-sm text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">
+                            Pinned
+                        </span>
+                        {% endif %}
+                        <span class="type-tag type-{{ ann.announcement_type }} !m-0">{{ ann.get_announcement_type_display }}</span>
+                    </div>
+
+                    <h2 class="font-heading font-bold text-lg text-primary leading-snug mb-2">
+                        <a href="{% url 'announcement_detail' ann.slug %}" class="hover:text-secondary transition-colors">
+                            {{ ann.title }}
+                        </a>
+                    </h2>
+                    <p class="text-sm text-text-secondary leading-relaxed mb-4 flex-1">
+                        {{ ann.summary|default:ann.content|truncatewords:28 }}
+                    </p>
+
+                    <div class="flex items-center justify-between gap-3 pt-3 border-t border-border-light mt-auto">
+                        <div class="flex items-center gap-3 text-xs text-text-muted font-medium">
+                            <span>{{ ann.published_at|date:"M d, Y" }}</span>
+                            <span>&middot;</span>
+                            <span>{{ ann.view_count }} view{{ ann.view_count|pluralize }}</span>
+                        </div>
+                        <a href="{% url 'announcement_detail' ann.slug %}"
+                           class="inline-flex items-center gap-1 px-3.5 py-1.5 bg-primary text-white text-xs font-bold rounded-sm hover:bg-primary-light transition-colors whitespace-nowrap">
+                            View Announcement &rarr;
+                        </a>
+                    </div>
+                </div>
+            </article>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endwith %}
+
+        <!-- Regular Announcements Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for ann in page_obj %}
+            {% if not ann.is_pinned and not ann.is_urgent %}
+            <article class="bg-white rounded-md shadow-sm border border-border-custom overflow-hidden flex flex-col hover:shadow-md hover:border-primary/40 transition-all">
+                {% if ann.cover_image %}
+                <img src="{{ ann.cover_image.url }}" alt="{{ ann.title }}" class="w-full h-40 object-cover border-b border-border-light">
+                {% elif ann.cover_image_url %}
+                <img src="{{ ann.cover_image_url }}" alt="{{ ann.title }}" class="w-full h-40 object-cover border-b border-border-light">
+                {% endif %}
+                <div class="p-5 flex-1 flex flex-col">
+                    <div class="mb-2">
+                        <span class="type-tag type-{{ ann.announcement_type }} !m-0">{{ ann.get_announcement_type_display }}</span>
+                    </div>
+                    <h2 class="font-heading font-bold text-base text-primary leading-snug mb-2">
+                        <a href="{% url 'announcement_detail' ann.slug %}" class="hover:text-secondary transition-colors">
+                            {{ ann.title }}
+                        </a>
+                    </h2>
+                    <p class="text-sm text-text-secondary leading-relaxed mb-4 flex-1">
+                        {{ ann.summary|default:ann.content|truncatewords:22 }}
+                    </p>
+                    <div class="flex items-center justify-between gap-2 pt-3 border-t border-border-light mt-auto">
+                        <span class="text-xs text-text-muted font-medium">
+                            {{ ann.published_at|date:"M d, Y" }} &middot; {{ ann.view_count }} view{{ ann.view_count|pluralize }}
+                        </span>
+                        <a href="{% url 'announcement_detail' ann.slug %}"
+                           class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:text-secondary transition-colors whitespace-nowrap">
+                            Read more &rarr;
+                        </a>
+                    </div>
+                </div>
+            </article>
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="flex items-center justify-center gap-3 mt-8">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&type={{ active_type }}"
+               class="px-3.5 py-1.5 bg-white border border-border-custom rounded-sm text-xs font-bold text-primary hover:bg-bg-secondary">
+                &larr; Previous
+            </a>
+            {% endif %}
+            <span class="text-xs font-semibold text-text-secondary">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&type={{ active_type }}"
+               class="px-3.5 py-1.5 bg-white border border-border-custom rounded-sm text-xs font-bold text-primary hover:bg-bg-secondary">
+                Next &rarr;
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% else %}
+    <div class="bg-white border border-border-custom rounded-md p-12 text-center shadow-sm">
+        <h3 class="font-heading font-bold text-lg text-primary mb-1">No announcements found</h3>
+        <p class="text-sm text-text-secondary">Check back soon for the latest updates from your barangay.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

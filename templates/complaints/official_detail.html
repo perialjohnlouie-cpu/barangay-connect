@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% block title %}Complaint #{{ complaint.tracking_code }} — Official View{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+    .detail-item { display: flex; flex-col: column; gap: 4px; text-align: left; }
+    .detail-item label { font-size: 0.75rem; font-weight: 800; color: var(--text-muted, #7A8B9E); text-transform: uppercase; letter-spacing: 0.05em; }
+    .detail-item span { font-size: 0.9rem; font-weight: 700; color: var(--text-primary, #1C2434); }
+    #detail-map { width: 100%; height: 300px; border-radius: 6px; border: 1px solid var(--border-custom, #D1DCE8); margin-top: 8px; }
+    .timeline { position: relative; padding-left: 30px; }
+    .timeline::before {
+        content: ''; position: absolute; left: 10px;
+        top: 0; bottom: 0; width: 2px; background: var(--border-custom, #D1DCE8);
+    }
+    .timeline-item { position: relative; margin-bottom: 20px; text-align: left; }
+    .timeline-dot {
+        position: absolute; left: -26px; top: 4px;
+        width: 14px; height: 14px; border-radius: 50%;
+        background: var(--primary, #0C2340); border: 2px solid white;
+        box-shadow: 0 0 0 2px var(--primary, #0C2340);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto my-8 flex flex-col gap-6">
+    <!-- Header -->
+    <div class="border border-border-custom bg-white p-6 rounded-md shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
+        <div>
+            <div class="flex items-center gap-2">
+                <code class="font-mono text-base font-black text-secondary tracking-wide uppercase px-2.5 py-0.5 bg-bg-secondary rounded-sm border border-border-custom">
+                    Code: {{ complaint.tracking_code }}
+                </code>
+                <span class="inline-block px-3 py-1 bg-primary text-white text-xs font-bold rounded-full uppercase border border-primary-dark">
+                    {{ complaint.get_status_display }}
+                </span>
+            </div>
+            <h1 class="font-heading font-black text-2xl text-primary mt-3 leading-tight">
+                {{ complaint.title }}
+            </h1>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'update_complaint_status' complaint.pk %}" class="px-5 py-2.5 rounded-sm text-sm font-bold bg-secondary text-white border border-secondary-dark hover:bg-secondary-light transition-all flex items-center justify-center min-h-[44px]">
+                ✏️ Update Status & Respond
+            </a>
+        </div>
+    </div>
+
+    <!-- Core Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-left items-start">
+        
+        <!-- Left Side: Case Details -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            <section class="border border-border-custom bg-white p-6 sm:p-8 rounded-md shadow-sm flex flex-col gap-6">
+                <h3 class="font-heading font-black text-base text-primary border-b border-border-light pb-2">
+                    Case Submitter & Details
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-bold text-text-secondary">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-text-muted uppercase text-[9px] tracking-wider">Submitter Name</label>
+                        <span class="text-sm text-text-primary">{{ complaint.submitter_name }}</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-text-muted uppercase text-[9px] tracking-wider">Submitter Contact</label>
+                        <span class="text-sm text-text-primary">{{ complaint.submitter_contact|default:"None provided" }}</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-text-muted uppercase text-[9px] tracking-wider">Submitter Address</label>
+                        <span class="text-sm text-text-primary">{{ complaint.submitter_address|default:complaint.location_address|default:"None provided" }}</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-text-muted uppercase text-[9px] tracking-wider">Category</label>
+                        <span class="text-sm text-text-primary">{{ complaint.category.name|default:"General / Others" }}</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-text-muted uppercase text-[9px] tracking-wider">Priority</label>
+                        <span class="text-sm text-text-primary">{{ complaint.get_priority_display }}</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-text-muted uppercase text-[9px] tracking-wider">Submitted Date</label>
+                        <span class="text-sm text-text-primary">{{ complaint.submitted_at|date:"F d, Y H:i" }}</span>
+                    </div>
+                    {% if complaint.assigned_to %}
+                    <div class="flex flex-col gap-1">
+                        <label class="text-text-muted uppercase text-[9px] tracking-wider">Assigned To</label>
+                        <span class="text-sm text-text-primary">{{ complaint.assigned_to.get_full_name|default:complaint.assigned_to.username }}</span>
+                    </div>
+                    {% endif %}
+                    {% if complaint.resolved_at %}
+                    <div class="flex flex-col gap-1">
+                        <label class="text-text-muted uppercase text-[9px] tracking-wider">Resolved Date</label>
+                        <span class="text-sm text-text-primary">{{ complaint.resolved_at|date:"F d, Y H:i" }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="border-t border-border-light pt-4 flex flex-col gap-2">
+                    <span class="text-xs font-bold text-text-muted uppercase">Description / Content</span>
+                    <p class="text-sm text-text-secondary leading-relaxed font-semibold whitespace-pre-wrap">{{ complaint.description }}</p>
+                </div>
+
+                {% if complaint.image_url %}
+                <div class="border-t border-border-light pt-4 flex flex-col gap-2">
+                    <span class="text-xs font-bold text-text-muted uppercase">Proof Image Attachment</span>
+                    <div class="relative w-full max-h-96 bg-bg-secondary rounded-sm overflow-hidden border border-border-custom flex items-center justify-center">
+                        <img src="{{ complaint.image_url }}" alt="Complaint image" class="max-w-full max-h-96 object-contain">
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- Timeline Audit Log -->
+            <section class="border border-border-custom bg-white p-6 sm:p-8 rounded-md shadow-sm flex flex-col gap-4">
+                <h3 class="font-heading font-black text-base text-primary">Case Audit Logs</h3>
+                {% if history %}
+                <div class="timeline">
+                    {% for h in history %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot" style="background:{% if h.new_status == 'resolved' %}var(--success-custom, #1E5631){% elif h.new_status == 'rejected' %}var(--danger-custom, #990000){% else %}var(--primary, #0C2340){% endif %}; box-shadow: 0 0 0 2px {% if h.new_status == 'resolved' %}var(--success-custom, #1E5631){% elif h.new_status == 'rejected' %}var(--danger-custom, #990000){% else %}var(--primary, #0C2340){% endif %};"></div>
+                        <strong>{{ h.old_status_label }} → {{ h.new_status_label }}</strong>
+                        <div class="text-[10px] text-text-muted font-semibold mt-0.5">
+                            By {{ h.changed_by.get_full_name|default:h.changed_by.username }} · {{ h.changed_at|date:"M d, Y H:i" }}
+                        </div>
+                        {% if h.notes %}
+                        <p class="text-xs text-text-secondary font-semibold italic mt-1 bg-bg-primary p-2 border border-border-light rounded-sm">&ldquo;{{ h.notes }}&rdquo;</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-text-muted font-bold italic">No audit history recorded.</p>
+                {% endif %}
+            </section>
+        </div>
+
+        <!-- Right Side: Map & Communications -->
+        <div class="flex flex-col gap-6">
+            {% if complaint.latitude and complaint.longitude %}
+            <section class="border border-border-custom bg-white p-5 rounded-md shadow-sm flex flex-col gap-3">
+                <h3 class="font-heading font-bold text-sm text-primary">Incident Coordinate Pin</h3>
+                <div id="detail-map"></div>
+                <div class="flex flex-col p-2 bg-bg-primary rounded-sm border border-border-light text-[11px] leading-snug">
+                    <span class="text-[9px] text-text-muted uppercase tracking-wider font-bold">Reported Address</span>
+                    <strong class="text-text-secondary mt-0.5">{{ complaint.location_address }}</strong>
+                </div>
+            </section>
+            {% endif %}
+
+            <section class="border border-border-custom bg-white p-5 rounded-md shadow-sm flex flex-col gap-4">
+                <h3 class="font-heading font-bold text-sm text-primary">Official Response History</h3>
+                <div class="flex flex-col gap-3 max-h-72 overflow-y-auto">
+                    {% if responses %}
+                        {% for r in responses %}
+                        <div class="p-3 bg-bg-primary border border-border-light rounded-sm flex flex-col gap-1 text-xs">
+                            <div class="flex items-center justify-between font-bold text-primary">
+                                <span>🏛️ {{ r.official.get_full_name|default:r.official.username }}</span>
+                                <span class="text-text-muted font-semibold">{{ r.created_at|date:"M d, Y" }}</span>
+                            </div>
+                            <p class="text-text-secondary font-semibold leading-relaxed mt-0.5">{{ r.message }}</p>
+                            <span class="text-[9px] text-text-muted font-semibold mt-1">
+                                {% if r.is_public %}🌍 Public updates{% else %}🔒 Internal note{% endif %}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="p-6 bg-bg-secondary/40 border border-dashed border-border-custom rounded-sm text-center text-xs text-text-muted font-semibold italic">
+                            No response logs recorded yet.
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <div class="text-left border-t border-border-light pt-6">
+        <a href="{% url 'official_complaints_list' %}" class="text-xs font-bold text-text-secondary hover:text-primary transition-colors">
+            ← Return to Manage Complaints
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if complaint.latitude and complaint.longitude %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const lat = parseFloat("{{ complaint.latitude }}");
+        const lng = parseFloat("{{ complaint.longitude }}");
+        const map = L.map('detail-map').setView([lat, lng], 16);
+        const satelliteLayer = L.layerGroup([
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri',
+                maxZoom: 19
+            }),
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19
+            }),
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19
+            })
+        ]).addTo(map);
+        const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+        });
+        L.control.layers({ 'Satellite': satelliteLayer, 'Street': streetLayer }, null, { position: 'topright' }).addTo(map);
+        setTimeout(() => map.invalidateSize(), 200);
+        L.marker([lat, lng]).addTo(map).bindPopup("<b>Reported Location</b>").openPopup();
+    });
+</script>
+{% endif %}
+{% endblock %}

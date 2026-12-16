@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ project.title }} — {{ fund_short }} Project{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>{{ project.title }}</h2>
+    <p class="subtitle">
+        <code>{{ project.reference_code }}</code> · {{ fund_label }} · FY {{ project.fiscal_year.year }}
+    </p>
+</div>
+
+<div class="fund-toolbar">
+    <span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span>
+    <span class="card-hint">{{ project.get_category_display }}</span>
+    <div class="toolbar-spacer" style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+        <a href="{% url 'budget_projects' fund=fund %}?year={{ project.fiscal_year.year }}" class="btn btn-sm btn-secondary">← All projects</a>
+        <a href="{% url 'budget_fund' fund=fund %}?year={{ project.fiscal_year.year }}" class="btn btn-sm btn-secondary">Fund overview</a>
+    </div>
+</div>
+
+<div class="detail-layout">
+    <div style="display: flex; flex-direction: column; gap: var(--space-6);">
+
+        <div class="card">
+            <div class="card-head">
+                <h3>Budget and spending</h3>
+                <span class="card-hint">Magkano ang nakalaan, magkano ang nagastos</span>
+            </div>
+            <div class="figure-grid" style="margin-bottom: var(--space-5);">
+                <div class="figure">
+                    <span class="figure-value money">₱{{ project.allocated_amount|floatformat:2|intcomma }}</span>
+                    <span class="figure-label">Project budget</span>
+                </div>
+                <div class="figure">
+                    <span class="figure-value money">₱{{ project.spent|floatformat:2|intcomma }}</span>
+                    <span class="figure-label">Spent so far</span>
+                </div>
+                <div class="figure">
+                    <span class="figure-value money{% if project.remaining < 0 %} is-negative{% endif %}">
+                        ₱{{ project.remaining|floatformat:2|intcomma }}
+                    </span>
+                    <span class="figure-label">Remaining</span>
+                </div>
+            </div>
+
+            <div style="margin-bottom: var(--space-5);">
+                <span class="figure-label" style="display: block; margin-bottom: var(--space-2);">Budget used</span>
+                {% include 'finance/partials/meter.html' with width=project.meter_width pct=project.utilization state=project.utilization_state spent=project.spent allocated=project.allocated_amount over=project.is_over_budget %}
+            </div>
+
+            <div>
+                <span class="figure-label" style="display: block; margin-bottom: var(--space-2);">Work completed</span>
+                <div class="meter">
+                    <span class="meter-fill" style="width: {{ project.progress_percent }}%"></span>
+                </div>
+                <div class="meter-caption"><span>{{ project.progress_percent }}% complete</span></div>
+            </div>
+        </div>
+
+        {% if project.description %}
+        <div class="card">
+            <div class="card-head"><h3>About this project</h3></div>
+            <p style="font-size: 0.9rem; line-height: 1.75; color: var(--text-secondary); white-space: pre-line;">{{ project.description }}</p>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-head">
+                <h3>Published expenses</h3>
+                <span class="card-hint">Every disbursement charged to this project</span>
+            </div>
+            {% if expenses %}
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Particulars</th>
+                            <th>Payee</th>
+                            <th class="money">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for e in expenses %}
+                        <tr>
+                            <td style="white-space: nowrap;">{{ e.date|date:"M d, Y" }}</td>
+                            <td>{{ e.particulars }}</td>
+                            <td>{{ e.payee|default:"—" }}</td>
+                            <td class="money">₱{{ e.amount|floatformat:2|intcomma }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" style="text-align: right; font-weight: 800;">Total published</td>
+                            <td class="money" style="font-weight: 800;">₱{{ project.spent|floatformat:2|intcomma }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">
+                No expenses have been published for this project yet.
+            </p>
+            {% endif %}
+        </div>
+
+        {% if reports %}
+        <div class="card">
+            <div class="card-head">
+                <h3>Accomplishment reports</h3>
+                <span class="card-hint">What was delivered</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: var(--space-5);">
+                {% for r in reports %}
+                <div style="border-bottom: 1px solid var(--border-light); padding-bottom: var(--space-4);">
+                    <div style="display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;">
+                        <strong style="color: var(--primary);">{{ r.title }}</strong>
+                        <span class="card-hint">{{ r.period_covered }}</span>
+                    </div>
+                    <p style="font-size: 0.86rem; line-height: 1.7; color: var(--text-secondary); margin-top: var(--space-2); white-space: pre-line;">{{ r.narrative }}</p>
+                    {% if r.file %}
+                    <a href="{{ r.file.url }}" class="btn btn-sm btn-secondary" target="_blank" rel="noopener" style="margin-top: var(--space-3);">
+                        📥 Download signed copy
+                    </a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-head"><h3>Project details</h3></div>
+            <dl class="meta-list">
+                <div><dt>Reference code</dt><dd><code>{{ project.reference_code }}</code></dd></div>
+                <div><dt>Fund</dt><dd>{{ fund_label }}</dd></div>
+                <div><dt>Fiscal year</dt><dd>{{ project.fiscal_year.year }}</dd></div>
+                <div><dt>Category</dt><dd>{{ project.get_category_display }}</dd></div>
+                <div><dt>Status</dt><dd><span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span></dd></div>
+                <div><dt>Location</dt><dd>{{ project.location|default:"—" }}</dd></div>
+                <div><dt>Implemented by</dt><dd>{{ project.implementer|default:"—" }}</dd></div>
+                <div><dt>Started</dt><dd>{{ project.start_date|date:"M d, Y"|default:"—" }}</dd></div>
+                <div><dt>Target completion</dt><dd>{{ project.target_completion_date|date:"M d, Y"|default:"—" }}</dd></div>
+                {% if project.actual_completion_date %}
+                <div><dt>Completed</dt><dd>{{ project.actual_completion_date|date:"M d, Y" }}</dd></div>
+                {% endif %}
+            </dl>
+        </div>
+
+        <div class="card" style="margin-top: var(--space-6);">
+            <div class="card-head"><h3>May tanong?</h3></div>
+            <p style="font-size: 0.85rem; line-height: 1.7; color: var(--text-secondary);">
+                If something about this project looks wrong or incomplete, file a concern and the
+                barangay desk will respond with a tracking code.
+            </p>
+            <a href="{% url 'submit_complaint' %}" class="btn btn-primary" style="margin-top: var(--space-4);">
+                ✍️ File a concern
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

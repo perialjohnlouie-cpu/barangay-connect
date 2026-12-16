@@ -1,0 +1,23 @@
+{% load humanize %}
+{% comment %}
+Utilization meter — one ratio against its limit.
+
+The fill carries severity; the caption always writes out the percentage and
+the peso figures, so the colour is never the only signal.
+
+Params: width (capped int %), pct (display %), state, spent, allocated,
+        over (bool)
+{% endcomment %}
+<div class="meter" role="img"
+     aria-label="{{ pct }}% of ₱{{ allocated|floatformat:2|intcomma }} spent">
+    <span class="meter-fill{% if state == 'warning' %} is-warning{% elif state == 'critical' %} is-critical{% elif state == 'over' %} is-over{% endif %}"
+          style="width: {{ width }}%"></span>
+</div>
+<div class="meter-caption">
+    <span{% if over %} class="is-over"{% endif %}>
+        {{ pct }}% used{% if over %} · over budget{% endif %}
+    </span>
+    <span class="money">
+        ₱{{ spent|floatformat:2|intcomma }} of ₱{{ allocated|floatformat:2|intcomma }}
+    </span>
+</div>

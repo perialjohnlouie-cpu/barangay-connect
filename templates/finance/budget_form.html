@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Budget Line — {{ fund_short }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>🧾 {{ action }} {{ fund_short }} Budget Line</h2>
+    <p class="subtitle">{{ fund_label }} · one line of the approved annual budget</p>
+</div>
+
+<div class="card" style="max-width: 760px;">
+    <form method="POST" novalidate>
+        {% csrf_token %}
+        {% include 'finance/partials/form_fields.html' %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">{{ action }} budget line</button>
+            <a href="{% url 'finance_budget_list' fund=fund %}" class="btn btn-secondary btn-lg">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

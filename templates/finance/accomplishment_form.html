@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Accomplishment Report — {{ fund_short }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>📝 {{ action }} {{ fund_short }} Accomplishment Report</h2>
+    <p class="subtitle">{{ fund_label }} · what was accomplished during a period</p>
+</div>
+
+<div class="card" style="max-width: 820px;">
+    <form method="POST" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% include 'finance/partials/form_fields.html' %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">{{ action }} report</button>
+            <a href="{% url 'finance_accomplishment_list' fund=fund %}" class="btn btn-secondary btn-lg">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

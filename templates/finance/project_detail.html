@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ project.reference_code }} — {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>{{ project.title }}</h2>
+    <p class="subtitle">
+        <code>{{ project.reference_code }}</code> · {{ fund_label }} · FY {{ project.fiscal_year.year }}
+    </p>
+</div>
+
+<div class="fund-toolbar">
+    <span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span>
+    {% if project.is_published %}
+    <span class="badge badge-completed">✓ Visible to residents</span>
+    {% else %}
+    <span class="badge badge-draft">Not yet published</span>
+    {% endif %}
+    <div class="toolbar-spacer" style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+        <a href="{% url 'finance_project_edit' pk=project.pk %}" class="btn btn-sm btn-primary">Edit project</a>
+        {% if project.is_published %}
+        <a href="{% url 'budget_project_detail' pk=project.pk %}" class="btn btn-sm btn-secondary">View public page</a>
+        {% endif %}
+        <a href="{% url 'finance_project_list' fund=fund %}" class="btn btn-sm btn-secondary">All projects</a>
+        <a href="{% url 'finance_project_delete' pk=project.pk %}" class="btn btn-sm btn-danger">Delete</a>
+    </div>
+</div>
+
+<div class="detail-layout">
+    <div style="display: flex; flex-direction: column; gap: var(--space-6);">
+
+        <!-- Budget monitoring -->
+        <div class="card">
+            <div class="card-head">
+                <h3>Budget monitoring</h3>
+                <span class="card-hint">Allocated vs. actually disbursed</span>
+            </div>
+            <div class="figure-grid" style="margin-bottom: var(--space-5);">
+                <div class="figure">
+                    <span class="figure-value money">₱{{ project.allocated_amount|floatformat:2|intcomma }}</span>
+                    <span class="figure-label">Project budget</span>
+                </div>
+                <div class="figure">
+                    <span class="figure-value money">₱{{ project.spent|floatformat:2|intcomma }}</span>
+                    <span class="figure-label">Spent</span>
+                </div>
+                <div class="figure">
+                    <span class="figure-value money{% if project.remaining < 0 %} is-negative{% endif %}">
+                        ₱{{ project.remaining|floatformat:2|intcomma }}
+                    </span>
+                    <span class="figure-label">Remaining</span>
+                </div>
+                <div class="figure">
+                    <span class="figure-value">{{ project.progress_percent }}%</span>
+                    <span class="figure-label">Physical accomplishment</span>
+                </div>
+            </div>
+
+            <div style="margin-bottom: var(--space-5);">
+                <span class="figure-label" style="display: block; margin-bottom: var(--space-2);">Budget used</span>
+                {% include 'finance/partials/meter.html' with width=project.meter_width pct=project.utilization state=project.utilization_state spent=project.spent allocated=project.allocated_amount over=project.is_over_budget %}
+            </div>
+
+            <div>
+                <span class="figure-label" style="display: block; margin-bottom: var(--space-2);">Physical progress</span>
+                <div class="meter">
+                    <span class="meter-fill" style="width: {{ project.progress_percent }}%"></span>
+                </div>
+                <div class="meter-caption"><span>{{ project.progress_percent }}% of work completed</span></div>
+            </div>
+
+            {% if project.is_over_budget %}
+            <p style="margin-top: var(--space-4); padding: var(--space-3); background: var(--danger-bg); color: var(--danger); border: 1px solid #FFCDD2; border-radius: var(--radius-sm); font-size: 0.82rem; font-weight: 700;">
+                ⚠️ Expenses exceed this project's budget by
+                ₱{{ project.remaining|floatformat:2|intcomma|cut:"-" }}.
+            </p>
+            {% endif %}
+        </div>
+
+        <!-- Expenses per project -->
+        <div class="card">
+            <div class="card-head">
+                <h3>Expenses charged to this project</h3>
+                <a href="{% url 'finance_transaction_create' fund=fund %}" class="btn btn-sm btn-secondary">+ Record expense</a>
+            </div>
+            {% if expenses %}
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Particulars</th>
+                            <th>Payee</th>
+                            <th>Budget line</th>
+                            <th>Ref. no.</th>
+                            <th class="money">Amount</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for e in expenses %}
+                        <tr>
+                            <td style="white-space: nowrap;">{{ e.date|date:"M d, Y" }}</td>
+                            <td>{{ e.particulars }}</td>
+                            <td>{{ e.payee|default:"—" }}</td>
+                            <td>{{ e.allocation.title|default:"—"|truncatechars:26 }}</td>
+                            <td>
+                                {% if e.receipt %}
+                                <a href="{{ e.receipt.url }}" target="_blank" rel="noopener">{{ e.reference_no|default:"View" }}</a>
+                                {% else %}{{ e.reference_no|default:"—" }}{% endif %}
+                            </td>
+                            <td class="money">₱{{ e.amount|floatformat:2|intcomma }}</td>
+                            <td style="white-space: nowrap;">
+                                <a href="{% url 'finance_transaction_edit' pk=e.pk %}" class="btn btn-sm btn-secondary">Edit</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="5" style="text-align: right; font-weight: 800;">Total spent</td>
+                            <td class="money" style="font-weight: 800;">₱{{ project.spent|floatformat:2|intcomma }}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <span class="empty-icon">🧾</span>
+                <h3>No expenses recorded</h3>
+                <p>Record a disbursement and charge it to this project to track spending against its budget.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if project.description %}
+        <div class="card">
+            <div class="card-head"><h3>Description</h3></div>
+            <p style="font-size: 0.9rem; line-height: 1.7; color: var(--text-secondary); white-space: pre-line;">{{ project.description }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Accomplishment reports -->
+        <div class="card">
+            <div class="card-head">
+                <h3>Accomplishment reports</h3>
+                <a href="{% url 'finance_accomplishment_create' fund=fund %}" class="btn btn-sm btn-secondary">+ Add report</a>
+            </div>
+            {% if reports %}
+            <ul class="transparency-list">
+                {% for r in reports %}
+                <li>
+                    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; gap: var(--space-3); flex-wrap: wrap;">
+                        <div>
+                            <span style="font-weight: 700; color: var(--primary);">{{ r.title }}</span>
+                            <div style="font-size: 0.78rem; color: var(--text-secondary);">{{ r.period_covered }}</div>
+                        </div>
+                        <div style="display: flex; gap: var(--space-2); align-items: center;">
+                            {% if r.is_public %}<span class="badge badge-completed">✓ Public</span>
+                            {% else %}<span class="badge badge-draft">Internal</span>{% endif %}
+                            <a href="{% url 'finance_accomplishment_edit' pk=r.pk %}" class="btn btn-sm btn-secondary">Edit</a>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">No reports filed for this project yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Sidebar: project particulars -->
+    <div>
+        <div class="card">
+            <div class="card-head"><h3>Project details</h3></div>
+            <dl class="meta-list">
+                <div><dt>Reference code</dt><dd><code>{{ project.reference_code }}</code></dd></div>
+                <div><dt>Fund</dt><dd>{{ fund_label }}</dd></div>
+                <div><dt>Fiscal year</dt><dd>{{ project.fiscal_year.year }}</dd></div>
+                <div><dt>Category</dt><dd>{{ project.get_category_display }}</dd></div>
+                <div><dt>Status</dt><dd><span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span></dd></div>
+                <div><dt>Charged to</dt><dd>{{ project.allocation.title|default:"Not charged to a specific line" }}</dd></div>
+                <div><dt>Location</dt><dd>{{ project.location|default:"—" }}</dd></div>
+                <div><dt>Implementer</dt><dd>{{ project.implementer|default:"—" }}</dd></div>
+                <div><dt>Start date</dt><dd>{{ project.start_date|date:"M d, Y"|default:"—" }}</dd></div>
+                <div><dt>Target completion</dt><dd>{{ project.target_completion_date|date:"M d, Y"|default:"—" }}</dd></div>
+                <div><dt>Actual completion</dt><dd>{{ project.actual_completion_date|date:"M d, Y"|default:"—" }}</dd></div>
+                <div><dt>Created by</dt><dd>{{ project.created_by.get_full_name|default:"—" }}</dd></div>
+                <div><dt>Last updated</dt><dd>{{ project.updated_at|date:"M d, Y" }}</dd></div>
+            </dl>
+        </div>
+    </div>
+</div>
+{% endblock %}
